@@ -378,3 +378,30 @@ dialog.lb .cnt{position:fixed;left:0;right:0;bottom:16px;text-align:center;color
   .gal button{margin-bottom:8px}
   dialog.lb .prev,dialog.lb .next{font-size:36px;width:44px}
 }
+
+/* 더뷰동 · 힐뷰동 — 동 표시와 나란히 비교 */
+.dong-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:0 0 18px;font-size:14px;color:var(--ink2)}
+.dong-note b,.dong-tag{display:inline-block;padding:3px 10px;border:1px solid var(--brick);color:var(--brick);font-size:12px;font-weight:600;letter-spacing:.04em;font-family:var(--sans);vertical-align:middle}
+.ask-dong{margin-top:22px;font-family:var(--serif);font-size:22px}
+.ask-dong+.ask-links{padding-top:10px}
+.ask-links .btn{white-space:normal;text-align:center;line-height:1.35}
+.dongs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,4vw,56px)}
+.dong img{aspect-ratio:3/2;object-fit:cover;width:100%}
+.dong h3{margin-top:20px;font-size:clamp(26px,2.6vw,34px)}
+.dong>p{margin-top:8px;color:var(--ink2)}
+.dong dl.rules{margin-top:18px}
+.dong .maps{margin:22px 0 0}
+.cmp-wrap{max-width:60em}
+.cmp{table-layout:fixed}
+.cmp thead th{width:38%}
+.cmp thead th:first-child{width:24%}
+.cmp th,.cmp td{padding:14px 12px 14px 0}
+.cmp thead th{font-family:var(--serif);font-size:22px;font-weight:400;color:var(--ink)}
+.cmp tbody th{width:24%;font-size:15px}
+.cmp td{font-family:var(--sans);font-size:15.5px;color:var(--ink2);width:38%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:719px){.dongs{grid-template-columns:1fr}.dong dl.rules div{grid-template-columns:96px 1fr}
+  /* 폰: 칸이 옆으로 밀려 한 동 값만 보이는 일이 없게 — 값마다 동 이름을 붙여 세로로 */
+  .cmp thead{display:none}.cmp tr{display:block;border-bottom:1px solid var(--line);padding:12px 0}
+  .cmp th[scope=row],.cmp td{display:block;width:auto;border:0;padding:3px 0}
+  .cmp td::before{content:attr(data-dong);display:inline-block;min-width:4.2em;margin-right:8px;color:var(--brick);font-weight:600;font-size:13px}}

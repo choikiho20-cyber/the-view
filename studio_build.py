@@ -37,14 +37,21 @@ def build(root, dist, cfg, base, todo_list, menu_pages):
     insta = next((c["url"] for c in chans if c["name"] == "인스타그램"), "")
     hours = f"입실 {cfg['checkin']} · 퇴실 {cfg['checkout']}"
     rooms = ", ".join(r[0] for r in cfg["house_rooms"])
+    hv = cfg.get("hillview")  # 힐뷰동 — 따로 예약하는 다른 건물. 글 쓰는 AI가 섞지 않게 동 이름을 붙여 넘긴다
+    if hv:
+        rooms = f"더뷰동: {rooms} / 힐뷰동: " + ", ".join(r[0] for r in hv["rooms"])
     prices = ", ".join(f"{k} {v}" for k, v in cfg["rates"] if v) + ("; " if any(v for _, v in cfg["rates"]) else "") + ", ".join(f"{k} {v}" for k, v in cfg["extras"])
     booking = " · ".join([f"{b['name']} {b['url']}" for b in book] + ([f"전화 {phone}"] if phone else []))
+    if hv:
+        prices = f"더뷰동 — {prices} / 힐뷰동 — " + ", ".join(f"{k} {v}" for k, v in hv["extras"])
+        booking = f"더뷰동: {booking} / 힐뷰동: 에어비앤비 {hv['airbnb']}"
     shop = {
         "name": name, "tagline": cfg.get("hero_sub") or cfg["tagline"].replace("|", " "), "region": f"{a['region']} {a['city']} {a['street'].split()[0]}",
         "address": addr, "phone": phone, "hours": hours, "closed_days": "예약제 (하루 한 팀)", "directions": addr,
-        "signature": f"대지 {cfg['site_area']} · 집 {cfg['house_area']} 독채, 기준 {cap['base']}명 · 최대 {cap['max']}명",
+        "signature": f"더뷰동: 대지 {cfg['site_area']} · 집 {cfg['house_area']} 독채, 기준 {cap['base']}명 · 최대 {cap['max']}명"
+                     + (f" / 힐뷰동: 이벤트룸이 있는 독채, 기준 {hv['base']}명 · 최대 {hv['max']}명, 침실 {hv['bedrooms']}개 · 욕실 {hv['baths']}개 (두 동은 따로 예약)" if hv else ""),
         "menu": rooms, "prices": prices, "strengths": ", ".join(k for k, _ in cfg["extras"]),
-        "rules": " · ".join(f"{k}: {v}" for k, v in cfg["rules"]), "booking": booking, "booking_url": book[0]["url"] if book else "",
+        "rules": ("더뷰동 — " if hv else "") + " · ".join(f"{k}: {v}" for k, v in cfg["rules"]) + (" / 힐뷰동 — " + " · ".join(f"{k}: {v}" for k, v in hv["rules"] + hv["pet"]) if hv else ""), "booking": booking, "booking_url": book[0]["url"] if book else "",
         "kakao": "", "instagram": insta, "homepage": cfg["domain"].rstrip("/"), "menu_url": f"{base}/house.html",
     }
     data = {

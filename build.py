@@ -37,6 +37,12 @@ g = cfg["geo"]
 AI = set(cfg["ai_images"])
 booking = [b for b in cfg.get("booking", []) if b["url"]]
 book1 = booking[0] if booking else None
+# 힐뷰동 — 더뷰동과 따로 예약하는 다른 건물. 값은 전부 config "hillview" 한 칸에서만 읽는다(더뷰동 값과 섞지 않음)
+HV = cfg["hillview"]
+hv_book = [{"name": "에어비앤비", "url": HV["airbnb"]}]
+DONGS = (("더뷰동", booking), ("힐뷰동", hv_book))
+if not HV["address"]:
+    todo_list.append("힐뷰동 주소 (오시는 길·지도에 넣을 것)")
 
 for k, label in (("domain", "도메인"), ("phone", "전화번호 (사장님 직통 — 지금은 예약 채널 링크로 대신)"), ("owner", "대표자 이름"), ("biz_no", "사업자등록번호"), ("ga4", "GA4 측정 ID"),
                  ("google_verify", "구글 서치콘솔 소유확인 값"), ("naver_verify", "네이버 서치어드바이저 소유확인 값")):
@@ -111,7 +117,7 @@ import gallery_build  # 사진첩 — 손님께 링크 하나로 보내는 페�
 gal = gallery_build.render(ROOT, DIST, cfg, base, name, prep)
 LB = ('<dialog class="lb" aria-label="사진 크게 보기"><button type="button" class="x" aria-label="닫기">×</button>'
       '<button type="button" class="prev" aria-label="이전 사진">‹</button><img src="" alt=""><button type="button" class="next" aria-label="다음 사진">›</button><p class="cnt"></p></dialog>')
-MENU = [("house.html", "두 채")] + ([("gallery.html", "사진")] if gal else []) + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("blog.html", "소식")]
+MENU = [("house.html", "더뷰동"), ("hillview.html", "힐뷰동")] +([("gallery.html", "사진")] if gal else []) + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("blog.html", "소식")]
 sms_href = f"sms:{sms_tel}?&body={quote(cfg['sms_body'])}" if sms_tel else (book1["url"] if book1 else f"{base}/guide.html#book")
 if g["lat"]:
     route_url = f"https://map.kakao.com/link/to/{quote(name)},{g['lat']},{g['lng']}"
@@ -131,9 +137,10 @@ if phone:
     bar = f'<a href="tel:{tel}">{ico_call}전화</a><a href="{sms_href}">{ico_sms}문자</a>'
     contact_btn = f'<a class="btn btn-line" href="tel:{tel}">전화 {escape(phone)}</a>'
 else:
-    sheet_call = "".join(f'<a class="call" href="{escape(b["url"])}" target="_blank" rel="noopener">{escape(b["name"])}에서 예약</a>' for b in booking[:1])
-    foot_contact = " · ".join(f'<a href="{escape(b["url"])}" target="_blank" rel="noopener">{escape(b["name"])}</a>' for b in booking) or "예약 문의"
-    bar = "".join(f'<a href="{escape(b["url"])}" target="_blank" rel="noopener">{ico_cal}{escape(b["name"])}</a>' for b in booking[:2])
+    # 동마다 예약처가 다르다 — 더뷰동(에어비앤비·야놀자·여기어때) / 힐뷰동(에어비앤비)
+    sheet_call = "".join(f'<a class="call" href="{escape(bk[0]["url"])}" target="_blank" rel="noopener">{d} 예약 ({escape(bk[0]["name"])})</a>' for d, bk in DONGS if bk)
+    foot_contact = " / ".join(f'{d} ' + ", ".join(f'<a href="{escape(b["url"])}" target="_blank" rel="noopener">{escape(b["name"])}</a>' for b in bk) for d, bk in DONGS if bk) or "예약 문의"
+    bar = "".join(f'<a href="{escape(bk[0]["url"])}" target="_blank" rel="noopener">{ico_cal}{d} 예약</a>' for d, bk in DONGS if bk)
     contact_btn = f'<a class="btn btn-line" href="{escape(book1["url"])}" target="_blank" rel="noopener">{escape(book1["name"])}에서 예약</a>' if book1 else ""
 
 
@@ -151,8 +158,16 @@ def crumbs(path, title):
         {"@type": "ListItem", "position": 2, "name": title, "item": f"{base}/{path}"}]}
 
 
+TV_NOTE = {"guide.html": "이 요금과 규칙은 더뷰동 것입니다.", "gathering.html": "더뷰동(최대 10명) 모임 안내입니다. 15명까지 모이시면 힐뷰동을 보세요.",
+           "pet.html": "더뷰동 반려견 안내입니다. 힐뷰동은 규칙이 다릅니다."}
+TV_PAGES = {"house.html", "gathering.html", "pet.html", "guide.html"} | {f"{t['slug']}.html" for t in TOPICS}
+
+
 def page(path, title, description, body, lds, og_title=None, extra="", preload="", current=None):
-    menu = "".join(f'<a href="{base}/{p}"{" aria-current=" + chr(34) + "page" + chr(34) if p == current else ""}>{t}</a>' for p, t in [("index.html", "처음")] + MENU)
+    if path in TV_PAGES:  # 더뷰동만의 페이지 — 제목 위에 동 표시, 힐뷰동으로 가는 길
+        note = TV_NOTE.get(path, "더뷰동 안내입니다.")
+        body = body.replace('<div class="wrap phead">', f'<div class="wrap phead"><p class="dong-note"><b>더뷰동</b> {note} <a href="{base}/hillview.html">힐뷰동 안내</a></p>', 1)
+    menu ="".join(f'<a href="{base}/{p}"{" aria-current=" + chr(34) + "page" + chr(34) if p == current else ""}>{t}</a>' for p, t in [("index.html", "처음")] + MENU)
     v = dict(
         robots='<meta name="robots" content="noindex">' if noindex else "",
         title=escape(title), description=escape(description), url=f"{base}/{path}" if path != "index.html" else f"{base}/",
@@ -167,17 +182,22 @@ def page(path, title, description, body, lds, og_title=None, extra="", preload="
         channels="".join(f'<li><a href="{escape(c["url"])}" target="_blank" rel="noopener">{escape(c["name"])}</a></li>' for c in filled) or "<li>준비 중</li>",
         biz=(escape(biz) + " · ") if biz else "", year=today.year, updated=today.isoformat(),
         route_url=route_url, extra=extra,
+        # 머리 「예약 문의」 — 페이지에 예약 칸이 있으면 그 칸(그 페이지의 동 것), 없으면 두 동을 나눠 보여 주는 첫 화면 예약 칸
+        book_href="#book" if 'id="book"' in body else f"{base}/#book",
     )
     out = DIST / path
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(fill(shell, v), encoding="utf-8")
 
 
-def book_form():
+def book_form(dong=None):
+    """dong=None 이면 두 동을 나눠서, "더뷰동"/"힐뷰동" 이면 그 동 예약처만. 버튼마다 동 이름을 붙인다."""
     if not sms_tel:  # 전화 전: 예약 채널로 바로
-        return ('<div class="ask ask-links">' + "".join(
-            f'<a class="btn {"btn-fill" if i == 0 else "btn-line"}" href="{escape(b["url"])}" target="_blank" rel="noopener">{ico_cal}{escape(b["name"])}에서 빈 날짜 보기</a>'
-            for i, b in enumerate(booking)) + "</div>")
+        return "".join(
+            (f'<p class="ask-dong">{d}</p>' if dong is None else "") + '<div class="ask ask-links">' + "".join(
+                f'<a class="btn {"btn-fill" if i == 0 else "btn-line"}" href="{escape(b["url"])}" target="_blank" rel="noopener">{ico_cal}{d} · {escape(b["name"])}에서 빈 날짜 보기</a>'
+                for i, b in enumerate(bk)) + "</div>"
+            for d, bk in DONGS if bk and dong in (None, d))
     opts = "".join(f'<option{" selected" if n == cap["base"] else ""}>{n}</option>' for n in range(2, cap["max"] + 1))
     return (f'<form class="ask" data-name="{escape(name)}" data-sms="{sms_tel}">'
             f'<label><span>입실 날짜</span><input type="date" name="date" min="{today.isoformat()}"></label>'
@@ -208,6 +228,31 @@ around_html = "".join(f'<div><div><b>{escape(n)}</b><span>{escape(d)}</span></di
 # 실제 출처 평점만, 출처·날짜와 함께 (자체 평점·schema 없음)
 ratings_html = "".join(f'<p class="rating rv"><b>{escape(s)}</b> <a href="{escape(u)}" target="_blank" rel="noopener">{escape(src)} {escape(d)}</a> <small>{escape(dt)} 기준</small></p>'
                        for src, s, d, u, dt in cfg.get("ratings", []))
+
+# ── 두 동 비교 — 같은 칸 이름으로 나란히. 첫 화면 카드와 힐뷰동 페이지 표가 같은 값을 쓴다 ──
+tv_r, hv_r = cfg["ratings"][0], HV["rating"]
+DONG_ROWS = [
+    ("인원", f"기준 {cap['base']}명 · 최대 {cap['max']}명", f"기준 {HV['base']}명 · 최대 {HV['max']}명"),
+    ("침실 · 침대 · 욕실", f"{cfg['bedrooms']}개 · {cfg['beds']}개 · {cfg['baths']}개", f"{HV['bedrooms']}개 · {HV['beds']}개 · {HV['baths']}개"),
+    ("모임 공간", "유리온실 '가든치유'", HV["space"]),
+    ("반려견", dict(cfg["extras"])["반려견"], HV["pet_short"]),
+    ("예약", " · ".join(b["name"] for b in booking), " · ".join(b["name"] for b in hv_book)),
+    ("평점", f"에어비앤비 {tv_r[1]} ({tv_r[2].split(' · ')[0]})", f"에어비앤비 {hv_r[0]} ({hv_r[1].split(' · ')[0]})"),
+]
+cmp_html = ('<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="sr">구분</span></th><th scope="col">더뷰동</th><th scope="col">힐뷰동</th></tr></thead><tbody>'
+            + "".join(f'<tr><th scope="row">{escape(k)}</th><td data-dong="더뷰동">{escape(t)}</td><td data-dong="힐뷰동">{escape(h)}</td></tr>' for k, t, h in DONG_ROWS) + "</tbody></table></div>")
+
+
+def dong_card(d, href, stem, line, col, bk):
+    rows = "".join(f'<div><dt>{escape(r[0])}</dt><dd>{escape(r[col])}</dd></div>' for r in DONG_ROWS)
+    return (f'<article class="dong rv"><a href="{base}/{href}" aria-label="{d} 둘러보기">{img(stem, f"{name} {d}", "(min-width: 720px) 45vw, 100vw")}</a>'
+            f'<h3>{d}</h3><p>{escape(line)}</p><dl class="rules">{rows}</dl>'
+            f'<div class="maps"><a class="btn btn-fill" href="{base}/{href}">{d} 둘러보기</a><a class="btn btn-line" href="{escape(bk[0]["url"])}" target="_blank" rel="noopener">{d} 빈 날짜</a></div></article>')
+
+
+dongs_html = (f'<section class="dongs-sec"><div class="wrap"><div class="head rv"><h2>{escape(cfg["dongs"]["title"])}</h2><p class="lead">{escape(cfg["dongs"]["lead"])}</p></div><div class="dongs">'
+              + dong_card("더뷰동", "house.html", cfg["covers"]["house"], cfg["dongs"]["tv_line"], 1, booking)
+              + dong_card("힐뷰동", "hillview.html", HV["card"], HV["line"], 2, hv_book) + "</div></div></section>")
 
 # ── 블로그 글(글해줌 연결) ─────────────────────────────────────────────────
 posts_path = ROOT / "posts.json"
@@ -278,14 +323,20 @@ index_body = fill((T / "index.html").read_text(encoding="utf-8"), dict(
     seasons_html=seasons_html, checkin=cfg["checkin"], checkout=cfg["checkout"], rates_rows=rates_rows, rate_note=escape(cfg["rate_note"]),
     extras_html=extras_html, faq_html=faq_html(cfg["faq"]), addr=escape(addr), route_url=route_url, naver_map_url=naver_map_url,
     nearby_line=escape(", ".join(f"{n} {d}" for n, d in cfg["nearby"])), around_html=around_html, around_note=escape(cfg["around_note"]),
-    posts_section=posts_section))
+    posts_section=posts_section, dongs_html=dongs_html, hv_max=HV["max"],
+    pet_hv=f'<p class="small rv" style="margin-top:18px">힐뷰동은 규칙이 다릅니다: {escape(HV["pet_short"])}. <a href="{base}/hillview.html#pet">힐뷰동 반려견 안내</a></p>'))
 
 business = {
     "@context": "https://schema.org", "@type": "LodgingBusiness", "additionalType": "https://schema.org/VacationRental",
     "name": name, "alternateName": cfg["name_alt"], "description": description,
     "address": {"@type": "PostalAddress", "streetAddress": a["street"], "addressLocality": a["city"], "addressRegion": a["region"], "addressCountry": "KR"},
     "checkinTime": cfg["checkin"], "checkoutTime": cfg["checkout"], "petsAllowed": True, "image": og_image,
-    "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": n, "value": v} for n, v in cfg["amenities"]],
+    "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": f"더뷰동 {n}", "value": v} for n, v in cfg["amenities"]],
+    "containsPlace": [  # 두 동을 따로 — 검색·AI가 인원·방 수를 섞지 않게
+        {"@type": "Accommodation", "name": f"{name} 더뷰동", "url": f"{base}/house.html", "numberOfRooms": cfg["bedrooms"], "numberOfBathroomsTotal": cfg["baths"],
+         "occupancy": {"@type": "QuantitativeValue", "maxValue": cap["max"]}, "petsAllowed": True},
+        {"@type": "Accommodation", "name": f"{name} 힐뷰동", "url": f"{base}/hillview.html", "numberOfRooms": HV["bedrooms"], "numberOfBathroomsTotal": HV["baths"],
+         "occupancy": {"@type": "QuantitativeValue", "maxValue": HV["max"]}, "petsAllowed": True, "sameAs": HV["airbnb"]}],
 }
 if phone:
     business["telephone"] = "+82-" + phone.lstrip("0")
@@ -295,32 +346,67 @@ if domain:
     business["url"] = domain + "/"
 if filled:
     business["sameAs"] = [c["url"] for c in filled]
-page("index.html", f"{name} | 청풍호 앞 독채 펜션, 벽돌집과 유리온실, 하루 한 가족 최대 {cap['max']}명", description, index_body,
+page("index.html", f"{name} | 청풍호 앞 독채 펜션, 더뷰동 최대 {cap['max']}명 · 힐뷰동 최대 {HV['max']}명", description, index_body,
      [business, faq_ld(cfg["faq"])], og_title=f"{name}, {cfg['tagline'].replace('|', ' ')}", preload=preload)
 
-# ── 두 채 ─────────────────────────────────────────────────────────────────
-rooms_html, gallery = "", []
-for title, text, stems in cfg["house_rooms"]:
-    btns = ""
-    for i, s in enumerate(stems):
-        prep(s)
-        btns += f'<button type="button" data-full="{base}/images/{s}.webp" aria-label="{escape(title)} 사진 크게 보기">{img(s, f"{name} {title} {i + 1}", "(min-width: 1024px) 60vw, 100vw" if i == 0 else "(min-width: 1024px) 20vw, 50vw")}</button>'
-        gallery.append({"@type": "ImageObject", "contentUrl": f"{base}/images/{s}.webp", "name": f"{name} {title}"})
-    rooms_html += f'<article class="room"><div class="info rv"><h2>{escape(title)}</h2><p>{escape(text)}</p>{ai_note(*stems)}</div><div class="g rv">{btns}</div></article>'
+# ── 더뷰동 · 힐뷰동 — 공간별 사진 묶음(같은 틀, 값은 각 동 칸에서만) ─────────────
+def rooms_block(rooms, dong):
+    html, gallery = "", []
+    for title, text, stems in rooms:
+        btns = ""
+        for i, s in enumerate(stems):
+            prep(s)
+            btns += f'<button type="button" data-full="{base}/images/{s}.webp" aria-label="{dong} {escape(title)} 사진 크게 보기">{img(s, f"{name} {dong} {title} {i + 1}", "(min-width: 1024px) 60vw, 100vw" if i == 0 else "(min-width: 1024px) 20vw, 50vw")}</button>'
+            gallery.append({"@type": "ImageObject", "contentUrl": f"{base}/images/{s}.webp", "name": f"{name} {dong} {title}"})
+        html += f'<article class="room"><div class="info rv"><h2>{escape(title)}</h2><p>{escape(text)}</p>{ai_note(*stems)}</div><div class="g rv">{btns}</div></article>'
+    return html, gallery
+
+
+LB_ROOM = '<dialog class="lb"><button type="button" aria-label="닫기">×</button><img src="" alt=""></dialog>'
+rooms_html, gallery = rooms_block(cfg["house_rooms"], "더뷰동")
 house_body = (f'<div class="page"><div class="wrap phead"><h1>{escape(cfg["house_title"])}</h1><p class="lead">{escape(cfg["house_lead"])}</p></div>'
-              f'<div class="pcover">{img(cov["house"], f"{name} 벽돌집 정면, 주황 기와와 잔디 마당", "100vw", eager=True)}</div>'
+              f'<div class="pcover">{img(cov["house"], f"{name} 더뷰동 벽돌집 정면, 주황 기와와 잔디 마당", "100vw", eager=True)}</div>'
               f'<div class="wrap" style="padding-top:clamp(60px,8vw,110px);padding-bottom:clamp(80px,10vw,140px)"><div class="rooms">{rooms_html}</div>'
-              f'<p class="small" style="margin-top:40px">{escape(cfg["house_note"])}</p></div>{qa_html(cfg.get("house_qa", []), "집에 대해 자주 묻는 것")}</div>')
-page("house.html", f"두 채 | {name}", f"{name}의 벽돌집 거실, 주방, 침실 3개, 욕실 2개와 유리온실 '가든치유', 300평 정원. 두 채를 하루 한 가족이 씁니다.",
-     house_body, [{"@context": "https://schema.org", "@type": "ImageGallery", "name": f"{name} 공간 사진", "url": f"{base}/house.html", "image": gallery}, faq_ld(cfg.get("house_qa", [])), crumbs("house.html", "두 채")],
-     extra='<dialog class="lb"><button type="button" aria-label="닫기">×</button><img src="" alt=""></dialog>', current="house.html")
+              f'<p class="small" style="margin-top:40px">{escape(cfg["house_note"])}</p></div>{qa_html(cfg.get("house_qa", []), "더뷰동에 대해 자주 묻는 것")}</div>')
+page("house.html", f"더뷰동 | {name}", f"{name} 더뷰동의 벽돌집 거실, 주방, 침실 3개, 욕실 2개와 유리온실 '가든치유', 300평 정원. 하루 한 가족, 최대 {cap['max']}명.",
+     house_body, [{"@context": "https://schema.org", "@type": "ImageGallery", "name": f"{name} 더뷰동 공간 사진", "url": f"{base}/house.html", "image": gallery}, faq_ld(cfg.get("house_qa", [])), crumbs("house.html", "더뷰동")],
+     extra=LB_ROOM, current="house.html")
+
+hv_rooms, hv_gallery = rooms_block(HV["rooms"], "힐뷰동")
+hv_dl = lambda rows: '<dl class="rules">' + "".join(f"<div><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>" for k, v in rows) + "</dl>"
+hv_gal_link = ""
+if gal:  # 사진첩의 힐뷰동 첫 묶음으로 (사진첩은 Cloudflare 빌드에만 있음)
+    _gi = next(i for i, x in enumerate(cfg["gallery"]["groups"]) if x["building"] == "힐뷰동") + 1
+    _gn = sum(1 for p in (ROOT / "gallery" / "힐뷰동").rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
+    hv_gal_link = f'<a class="btn btn-line" href="{base}/gallery.html#g{_gi}">힐뷰동 사진 {_gn}장 보기</a>'
+hv_body = (f'<div class="page"><div class="wrap phead"><p class="dong-note"><b>힐뷰동</b> 더뷰동과 따로 예약하는 다른 건물입니다. <a href="{base}/house.html">더뷰동 안내</a></p>'
+           f'<h1>{escape(HV["title"])}</h1><p class="lead">{escape(HV["lead"])}</p>'
+           f'<div class="maps"><a class="btn btn-fill" href="#book">힐뷰동 빈 날짜 보기</a>{hv_gal_link}</div></div>'
+           f'<div class="pcover">{img(HV["cover"], f"{name} 힐뷰동 마당과 청풍호 노을", "100vw", eager=True)}</div>'
+           f'<section style="border-top:0"><div class="wrap"><div class="head rv"><h2>더뷰동과 힐뷰동, 한눈에</h2><p class="lead">같은 칸끼리 비교해 보세요. 예약도 동마다 따로입니다.</p></div>{cmp_html}</div></section>'
+           f'<div class="wrap" style="padding-top:clamp(60px,8vw,110px);padding-bottom:clamp(80px,10vw,140px)"><div class="rooms">{hv_rooms}</div></div>'
+           f'<section><div class="wrap"><div class="rates"><div><h2 style="margin-bottom:20px">힐뷰동 기본 정보</h2>{hv_dl(HV["facts"])}'
+           f'<p class="note">{escape(HV["events"])}</p></div><div><h2 style="margin-bottom:20px">추가 요금과 즐길거리</h2><div class="extras">{"".join(f"<div><b>{escape(k)}</b><span>{escape(v)}</span></div>" for k, v in HV["extras"])}</div></div></div></div></section>'
+           f'<section id="pet"><div class="wrap"><div class="rates"><div><h2 style="margin-bottom:20px">힐뷰동 반려견</h2>{hv_dl(HV["pet"])}</div>'
+           f'<div><h2 style="margin-bottom:20px">힐뷰동 이용 규칙</h2>{hv_dl(HV["rules"])}</div></div></div></section>'
+           + qa_html(HV["qa"], "힐뷰동에 대해 자주 묻는 것")
+           + f'<section id="book"><div class="wrap"><div class="head rv"><h2>힐뷰동 빈 날짜</h2><p class="lead">요금은 날짜와 인원에 따라 달라서, 에어비앤비에 날짜를 넣으면 바로 보입니다.</p></div>'
+           f'<div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form("힐뷰동")}</div></div>'
+           f'<p class="small" style="margin-top:22px">{escape(HV["source"])} 기준으로 적었습니다.</p></div></section></div>')
+page("hillview.html", f"힐뷰동 | {name}", HV["description"], hv_body,
+     [{"@context": "https://schema.org", "@type": "Accommodation", "name": f"{name} 힐뷰동", "url": f"{base}/hillview.html", "description": HV["description"],
+       "numberOfRooms": HV["bedrooms"], "numberOfBathroomsTotal": HV["baths"], "occupancy": {"@type": "QuantitativeValue", "maxValue": HV["max"]},
+       "petsAllowed": True, "sameAs": HV["airbnb"], "containedInPlace": {"@type": "LodgingBusiness", "name": name, "url": f"{base}/"}},
+      {"@context": "https://schema.org", "@type": "ImageGallery", "name": f"{name} 힐뷰동 공간 사진", "url": f"{base}/hillview.html", "image": hv_gallery},
+      faq_ld(HV["qa"]), crumbs("hillview.html", "힐뷰동")],
+     extra=LB_ROOM, current="hillview.html")
 
 # ── 사진첩 ───────────────────────────────────────────────────────────────
 if gal:
     gbody, gld, gcount, glabels = gal
     page("gallery.html", f"사진 | {name}", f"{name} 사진 {gcount}장. {', '.join(glabels)}. 둘러보시고 마음에 드는 날짜를 확인해 보세요.",
          f'<div class="page">{gbody}<section id="book"><div class="wrap"><div class="head rv"><h2>마음에 드셨다면 빈 날짜를 확인해 보세요</h2>'
-         f'<p class="lead">하루 한 가족만 받습니다. 주말과 연휴는 일찍 찹니다.</p></div>'
+         f'<p class="lead">동마다 하루 한 팀만 받고, 예약도 동마다 따로입니다. 주말과 연휴는 일찍 찹니다.</p></div>'
          f'<div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form()}</div></div></div></section></div>',
          [gld, crumbs("gallery.html", "사진")], extra=LB, current="gallery.html")
 
@@ -332,7 +418,7 @@ for tp in TOPICS:
              f'<div class="pcover">{img(tp["cover"], tp["cover_alt"], "100vw", eager=True)}</div>'
              + qa_html(tp["qa"], f"{tp['title']}, 묻고 답하기")
              + f'<section><div class="wrap"><div class="gl">{tgal}</div></div></section>'
-             f'<section id="book"><div class="wrap"><div class="head rv"><h2>날짜를 먼저 확인하세요</h2><p class="lead">하루 한 가족만 받습니다. 빈 날짜는 예약 채널에서 바로 보입니다.</p></div><div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form()}</div></div></div></section></div>')
+             f'<section id="book"><div class="wrap"><div class="head rv"><h2>날짜를 먼저 확인하세요</h2><p class="lead">더뷰동은 하루 한 가족만 받습니다. 빈 날짜는 예약 채널에서 바로 보입니다.</p></div><div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form("더뷰동")}</div></div></div></section></div>')
     page(path, f"{tp['title']} | {name}", tp["description"], tbody,
          [{"@context": "https://schema.org", "@type": "WebPage", "name": f"{name} {tp['title']}", "url": f"{base}/{path}", "description": tp["description"]},
           faq_ld(tp["qa"]),
@@ -348,8 +434,8 @@ gath_body = (f'<div class="page"><div class="wrap phead"><h1>{escape(gath["title
              f'<ul class="points">{"".join(f"<li>{escape(p)}</li>" for p in gath["points"])}</ul></div>'
              f'<section><div class="wrap"><div class="gl">{gl}</div></div></section>'
              + qa_html(cfg.get("gathering_qa", []), "모임 전에 묻는 것")
-             + f'<section id="book"><div class="wrap"><div class="head rv"><h2>모임 날짜를 먼저 잡아 두세요</h2><p class="lead">하루 한 가족이라 주말과 연휴는 일찍 찹니다. 후기에 "1년 전부터 예약해야겠다"는 말이 나올 만큼입니다.</p></div><div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form()}</div></div></div></section></div>')
-page("gathering.html", f"환갑, 칠순, 생일 모임 | {name}", f"{name}에서 열 명까지 모이는 가족 행사. 유리온실에 차리는 생일상과 칠순상, 떠나는 날 아침 가족사진. 하루 한 가족이라 조용히 모입니다.",
+             + f'<section id="book"><div class="wrap"><div class="head rv"><h2>모임 날짜를 먼저 잡아 두세요</h2><p class="lead">하루 한 가족이라 주말과 연휴는 일찍 찹니다. 후기에 "1년 전부터 예약해야겠다"는 말이 나올 만큼입니다.</p></div><div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form("더뷰동")}</div></div></div></section></div>')
+page("gathering.html", f"환갑, 칠순, 생일 모임 | {name}", f"{name} 더뷰동에서 열 명까지 모이는 가족 행사. 유리온실에 차리는 생일상과 칠순상, 떠나는 날 아침 가족사진. 하루 한 가족이라 조용히 모입니다.",
      gath_body, [{"@context": "https://schema.org", "@type": "WebPage", "name": f"{name} 모임 안내", "url": f"{base}/gathering.html", "description": gath["lead"]}, faq_ld(cfg.get("gathering_qa", [])), crumbs("gathering.html", "모임")], current="gathering.html")
 
 # ── 반려견 ───────────────────────────────────────────────────────────────
@@ -358,17 +444,17 @@ pet_body = (f'<div class="page"><div class="wrap phead"><h1>{escape(pet["title"]
             f'<div><dl class="rules rv">{"".join(f"<div><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>" for k, v in pet["rules"])}</dl><p class="kids rv">{escape(pet["kids"])}</p></div></div></div></section>'
             f'<section><div class="wrap"><div class="gl">{"".join(f"<figure class=" + chr(34) + "rv" + chr(34) + f">{img(s, f"{name} 정원 {i + 1}", "(min-width: 720px) 33vw, 100vw")}</figure>" for i, s in enumerate(pet["gallery"]))}</div></div></section>'
             + qa_html(cfg.get("pet_qa", []), "반려견 동반 전에 묻는 것") + "</div>")
-page("pet.html", f"반려견 동반 | {name}", f"{name}은 10kg 이하 반려견 2마리까지 무료로 함께 옵니다. 대문과 울타리가 있는 300평 정원에서 자유롭게, 침실과 침구는 출입하지 않습니다. 고양이는 불가.",
+page("pet.html", f"반려견 동반 | {name}", f"{name} 더뷰동은 10kg 이하 반려견 2마리까지 무료로 함께 옵니다. 대문과 울타리가 있는 300평 정원에서 자유롭게, 침실과 침구는 출입하지 않습니다. 고양이는 불가.",
      pet_body, [{"@context": "https://schema.org", "@type": "WebPage", "name": f"{name} 반려견 안내", "url": f"{base}/pet.html", "description": pet["lead"]}, faq_ld(cfg.get("pet_qa", [])), crumbs("pet.html", "반려견")], current="pet.html")
 
 # ── 이용 안내 ────────────────────────────────────────────────────────────
-guide_body = (f'<div class="page"><div class="wrap phead"><h1>요금과 이용 안내</h1><p class="lead">기준 인원 {cap["base"]}명, 최대 {cap["max"]}명. 입실 {cfg["checkin"]}, 퇴실 {cfg["checkout"]}. 빈 날짜와 요금은 예약 채널에서 바로 확인됩니다.</p></div>'
-              f'<div class="book" id="book" style="border-top:1px solid var(--line)"><div class="wrap">{book_form()}</div></div>'
+guide_body = (f'<div class="page"><div class="wrap phead"><h1>더뷰동 요금과 이용 안내</h1><p class="lead">더뷰동 기준 인원 {cap["base"]}명, 최대 {cap["max"]}명. 입실 {cfg["checkin"]}, 퇴실 {cfg["checkout"]}. 빈 날짜와 요금은 예약 채널에서 바로 확인됩니다.</p></div>'
+              f'<div class="book" id="book" style="border-top:1px solid var(--line)"><div class="wrap">{book_form("더뷰동")}</div></div>'
               f'<section><div class="wrap"><div class="rates"><div><h2 style="margin-bottom:20px">1박 요금</h2><table>{rates_rows}</table><p class="note">{escape(cfg["rate_note"])}</p></div>'
               f'<div><h2 style="margin-bottom:20px">추가 요금</h2><div class="extras">{extras_html}</div></div></div></div></section>'
               f'<section><div class="wrap"><div class="head"><h2>이용 규칙</h2></div><dl class="rules" style="max-width:46em">{"".join(f"<div><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>" for k, v in cfg["rules"])}</dl></div></section>'
-              f'<section><div class="wrap"><div class="head"><h2>자주 묻는 질문</h2></div><div class="faq">{faq_html(cfg["faq"])}</div></div></section></div>')
-page("guide.html", f"요금과 이용 안내 | {name}", f"{name} 1박 요금, 인원 추가와 숯불 바비큐, 불멍 장작 요금, 입실과 퇴실 시간, 이용 규칙. 기준 {cap['base']}명 최대 {cap['max']}명.",
+              f'<section><div class="wrap"><div class="head"><h2>자주 묻는 질문</h2><p class="lead">더뷰동과 힐뷰동 답을 동 이름을 붙여 함께 적었습니다.</p></div><div class="faq">{faq_html(cfg["faq"])}</div></div></section></div>')
+page("guide.html", f"더뷰동 요금과 이용 안내 | {name}", f"{name} 더뷰동 1박 요금, 인원 추가와 숯불 바비큐, 불멍 장작 요금, 입실과 퇴실 시간, 이용 규칙. 기준 {cap['base']}명 최대 {cap['max']}명.",
      guide_body, [faq_ld(cfg["faq"]), crumbs("guide.html", "이용 안내")], current="guide.html")
 
 # ── 오시는 길 ────────────────────────────────────────────────────────────
@@ -386,10 +472,10 @@ def jsec(title, lead, body):
 ten_html = ('<ol class="ten">' + "".join(f'<li><span><b>{"<a href=" + chr(34) + escape(u) + chr(34) + " target=" + chr(34) + "_blank" + chr(34) + " rel=" + chr(34) + "noopener" + chr(34) + ">" + escape(n) + "</a>" if u else escape(n)}</b><span>{escape(d)}</span></span><em>{escape(m)}</em></li>' for n, d, m, u in J.get("ten", [])) + "</ol>"
             + (f'<p class="jnote"><a class="link" href="{escape(J["ten_url"])}" target="_blank" rel="noopener">제천시 문화관광 누리집의 제천 10경 안내</a></p>' if J.get("ten_url") else "")) if J.get("ten") else ""
 food_html = ((f'<p class="jnote" style="margin:0 0 22px">{escape(J["food_intro"])}</p>' if J.get("food_intro") else "") + ext(J.get("food", []))) if J.get("food") else ""
-around_body = (f'<div class="page"><div class="wrap phead"><h1>청풍호 앞, 제천에서 머무는 법</h1><p class="lead">{escape(addr)}. {escape(cfg["around_lead"])}</p>'
+around_body = (f'<div class="page"><div class="wrap phead"><h1>청풍호 앞, 제천에서 머무는 법</h1><p class="lead">더뷰동 주소는 {escape(addr)}입니다. 힐뷰동은 에어비앤비에서 예약이 확정되면 정확한 위치가 안내됩니다. {escape(cfg["around_lead"])}</p>'
                f'<div class="maps"><a class="btn btn-fill" href="{route_url}" target="_blank" rel="noopener">카카오맵 길찾기</a><a class="btn btn-line" href="{naver_map_url}" target="_blank" rel="noopener">네이버 지도</a></div></div>'
                f'<div class="pcover">{img(cov["around"], f"{name} 정원 끝 울타리 너머 청풍호", "100vw", eager=True)}</div>'
-               f'<section class="jsec" style="border-top:0"><div class="wrap"><div class="head"><h2>집에서 차로</h2><p class="lead">{escape(cfg["around_note"])}</p></div><div class="around">{around_html}</div></div></section>'
+               f'<section class="jsec" style="border-top:0"><div class="wrap"><div class="head"><h2>더뷰동에서 차로</h2><p class="lead">{escape(cfg["around_note"])}</p></div><div class="around">{around_html}</div></div></section>'
                + jsec("제천 10경", J.get("ten_lead", ""), ten_html)
                + jsec("축제와 문화", J.get("culture_lead", ""), ext(J.get("culture", [])))
                + jsec("먹을 곳", J.get("food_lead", ""), food_html)
@@ -448,35 +534,53 @@ nl = "\n"
 
 ## 기본 정보
 - 상호: {name} (다른 표기: {', '.join(cfg['name_alt'])})
-- 주소: {addr}{(' (지번 ' + a['jibun'] + ')') if a['jibun'] else ''}
-- 전화: {phone or '예약 채널로 문의 — ' + ', '.join(f"{b['name']} {b['url']}" for b in booking)}
-- 입실 {cfg['checkin']} · 퇴실 {cfg['checkout']}
+- 건물: 더뷰동과 힐뷰동, 두 동. 같은 주인이 운영하고 예약은 동마다 따로입니다. 아래 정보는 동 이름을 붙여 나눠 적었습니다
+- 주소(더뷰동): {addr}{(' (지번 ' + a['jibun'] + ')') if a['jibun'] else ''}
+- 예약: {phone or ' / '.join(d + ' ' + ', '.join(f"{b['name']} {b['url']}" for b in bk) for d, bk in DONGS)}
+- 입실 {cfg['checkin']} · 퇴실 {cfg['checkout']} (두 동 같음)
+
+## 더뷰동
 - 인원: 기준 {cap['base']}명, 최대 {cap['max']}명 (초과 1명당 {cap['extra_fee']})
 - 구조: 벽돌집 {cfg['house_area']} (침실 {cfg['bedrooms']}개, 침대 {cfg['beds']}개, 욕실 {cfg['baths']}개) + 유리온실 '가든치유', 정원 {cfg['site_area']}
 {nl.join(f"- 평점: {src} {s} ({d}, {dt} 기준) {u}" for src, s, d, u, dt in cfg.get('ratings', []))}
+{nl.join(f"- {t}: {d}" for t, d, _ in cfg['house_rooms'])}
 
-## 요금 (1박)
+## 더뷰동 요금 (1박)
 {nl.join(f"- {r}: {v or '문의'}" for r, v in cfg['rates'])}
 - {cfg['rate_note']}
 {nl.join(f"- {k}: {v}" for k, v in cfg['extras'])}
 
-## 두 채
-{nl.join(f"- {t}: {d}" for t, d, _ in cfg['house_rooms'])}
+{nl.join(f"## 더뷰동 · {t['title']}{nl}- {t['lead']}{nl}" + nl.join(f"- Q. {q}{nl}  A. {ans}" for q, ans in t['qa']) for t in TOPICS)}
 
-{nl.join(f"## {t['title']}{nl}- {t['lead']}{nl}" + nl.join(f"- Q. {q}{nl}  A. {ans}" for q, ans in t['qa']) for t in TOPICS)}
-
-## 모임
+## 더뷰동 모임
 - {gath['lead']}
 {nl.join(f"- {n}: {d}" for n, d in gath['seats'])}
 {nl.join(f"- {p}" for p in gath['points'])}
 
-## 반려견
+## 더뷰동 반려견
 {nl.join(f"- {k}: {v}" for k, v in pet['rules'])}
 
-## 이용 규칙
+## 더뷰동 이용 규칙
 {nl.join(f"- {k}: {v}" for k, v in cfg['rules'])}
 
-## 가까운 곳 (차로)
+## 힐뷰동 ({base}/hillview.html)
+- {HV['lead']}
+- 평점: 에어비앤비 {hv_r[0]} ({hv_r[1]}, {hv_r[2]} 기준) {HV['airbnb']}
+{nl.join(f"- {k}: {v}" for k, v in HV['facts'])}
+{nl.join(f"- {t}: {d}" for t, d, _ in HV['rooms'])}
+- {HV['events']}
+
+## 힐뷰동 추가 요금과 즐길거리
+{nl.join(f"- {k}: {v}" for k, v in HV['extras'])}
+
+## 힐뷰동 반려견
+{nl.join(f"- {k}: {v}" for k, v in HV['pet'])}
+
+## 힐뷰동 이용 규칙
+{nl.join(f"- {k}: {v}" for k, v in HV['rules'])}
+- 출처: {HV['source']}
+
+## 가까운 곳 (더뷰동에서 차로)
 {nl.join(f"- {n}: {d}, 약 {m}" for n, d, m in cfg['around'])}
 
 ## 자주 묻는 질문
