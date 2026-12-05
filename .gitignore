@@ -6,3 +6,17 @@ _bench.html
 _report_template.html
 _build_report.py
 _crop.py
+제안서_마케팅.html
+제안서_마케팅.pdf
+_make_proposal.py
+_제안서_tmp.html
+계약/
+
+# 사진첩 원본(촬영 위치 GPS·용량) — 웹용으로 줄인 것만 dist 로 나간다
+gallery/
+_gallery_cache/
+
+# 작업실(Cloudflare)
+.dev.vars
+.wrangler/
+node_modules/

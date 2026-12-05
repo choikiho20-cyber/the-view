@@ -1,0 +1,18 @@
+# Cloudflare Pages 설정 — `wrangler pages deploy` 가 이 파일과 functions/ 를 같이 올린다. 집마다 KV·D1 이 따로다(남의 집 자료와 섞이지 않음).
+# 배포: STUDIO=1 BASE=https://the-view-e9o.pages.dev python -X utf8 build.py → npx wrangler pages deploy --project-name=the-view --branch=production --commit-dirty=true
+name = "the-view"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[vars]
+GITHUB_REPO = "choikiho20-cyber/the-view"   # 「소식 글 올리기」가 글을 쓸 저장소. GITHUB_TOKEN(비밀값)을 넣어야 켜짐
+GITHUB_BRANCH = "main"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "474ad072a2404de8a576b1a7ce7f8554"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "the-view"
+database_id = "af981758-ce43-47f5-8dfa-ee3b8406c8c3"

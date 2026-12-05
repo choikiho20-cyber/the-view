@@ -51,12 +51,29 @@
     try { if (localStorage.getItem('theview_gh_token')) { var ep = document.createElement('a'); ep.className = 'edit-post'; ep.href = '../admin.html#' + pm[1]; ep.textContent = '이 글 수정'; document.body.appendChild(ep); } } catch (e) {}
   }
 
+  // 사진 크게 보기: 이전·다음 버튼, 옆으로 밀기, 화살표 키(버튼이 없는 화면은 닫기만)
   var lb = document.querySelector('dialog.lb');
   if (lb) {
-    var img = lb.querySelector('img');
-    document.querySelectorAll('[data-full]').forEach(function (b) {
-      b.addEventListener('click', function () { img.src = b.dataset.full; img.alt = b.querySelector('img').alt; lb.showModal(); });
+    var img = lb.querySelector('img'), cnt = lb.querySelector('.cnt'), all = [].slice.call(document.querySelectorAll('[data-full]')), at = 0;
+    var show = function (i) {
+      at = (i + all.length) % all.length;
+      var b = all[at]; img.src = b.dataset.full; img.alt = b.querySelector('img').alt;
+      if (cnt) cnt.textContent = (at + 1) + ' / ' + all.length;
+    };
+    all.forEach(function (b, i) { b.addEventListener('click', function () { show(i); lb.showModal(); }); });
+    lb.addEventListener('click', function (e) {
+      var c = e.target.classList;
+      if (c.contains('prev')) show(at - 1);
+      else if (c.contains('next')) show(at + 1);
+      else if (e.target === lb || e.target.tagName === 'BUTTON') lb.close();
     });
-    lb.addEventListener('click', function (e) { if (e.target === lb || e.target.tagName === 'BUTTON') lb.close(); });
+    lb.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+    var x0 = null;
+    lb.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', function (e) {
+      if (x0 === null || !lb.querySelector('.next')) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
+    });
   }
 })();

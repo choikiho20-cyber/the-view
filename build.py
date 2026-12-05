@@ -107,7 +107,11 @@ snd_btn = f'<button class="snd" type="button" data-src="{base}/ambient.mp3" aria
 mark = (ROOT / "static" / "favicon.svg").read_text(encoding="utf-8").strip().replace("<svg ", '<svg aria-hidden="true" ', 1)
 
 TOPICS = cfg.get("topics", [])  # 주제별 페이지(유리온실·정원·바비큐) — 검색어 하나에 주소 하나
-MENU = [("house.html", "두 채")] + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("blog.html", "소식")]
+import gallery_build  # 사진첩 — 손님께 링크 하나로 보내는 페이지(묶음·사진이 있을 때만 메뉴에 「사진」)
+gal = gallery_build.render(ROOT, DIST, cfg, base, name, prep)
+LB = ('<dialog class="lb" aria-label="사진 크게 보기"><button type="button" class="x" aria-label="닫기">×</button>'
+      '<button type="button" class="prev" aria-label="이전 사진">‹</button><img src="" alt=""><button type="button" class="next" aria-label="다음 사진">›</button><p class="cnt"></p></dialog>')
+MENU = [("house.html", "두 채")] + ([("gallery.html", "사진")] if gal else []) + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("blog.html", "소식")]
 sms_href = f"sms:{sms_tel}?&body={quote(cfg['sms_body'])}" if sms_tel else (book1["url"] if book1 else f"{base}/guide.html#book")
 if g["lat"]:
     route_url = f"https://map.kakao.com/link/to/{quote(name)},{g['lat']},{g['lng']}"
@@ -311,6 +315,15 @@ page("house.html", f"두 채 | {name}", f"{name}의 벽돌집 거실, 주방, �
      house_body, [{"@context": "https://schema.org", "@type": "ImageGallery", "name": f"{name} 공간 사진", "url": f"{base}/house.html", "image": gallery}, faq_ld(cfg.get("house_qa", [])), crumbs("house.html", "두 채")],
      extra='<dialog class="lb"><button type="button" aria-label="닫기">×</button><img src="" alt=""></dialog>', current="house.html")
 
+# ── 사진첩 ───────────────────────────────────────────────────────────────
+if gal:
+    gbody, gld, gcount, glabels = gal
+    page("gallery.html", f"사진 | {name}", f"{name} 사진 {gcount}장. {', '.join(glabels)}. 둘러보시고 마음에 드는 날짜를 확인해 보세요.",
+         f'<div class="page">{gbody}<section id="book"><div class="wrap"><div class="head rv"><h2>마음에 드셨다면 빈 날짜를 확인해 보세요</h2>'
+         f'<p class="lead">하루 한 가족만 받습니다. 주말과 연휴는 일찍 찹니다.</p></div>'
+         f'<div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form()}</div></div></div></section></div>',
+         [gld, crumbs("gallery.html", "사진")], extra=LB, current="gallery.html")
+
 # ── 주제별 페이지: 유리온실·정원·바비큐 (config topics) ─────────────────────
 for tp in TOPICS:
     path = f"{tp['slug']}.html"
@@ -469,7 +482,7 @@ nl = "\n"
 ## 자주 묻는 질문
 {nl.join(f"- Q. {q}{nl}  A. {ans}" for q, ans in cfg['faq'])}
 
-## 채널
+{f"## 사진첩{nl}- {base}/gallery.html — 사진 {gal[2]}장 ({', '.join(gal[3])}){nl}{nl}" if gal else ""}## 채널
 {nl.join(f"- {c['name']}: {c['url']}" for c in filled)}
 
 ## 글 목록
@@ -490,6 +503,9 @@ for f in (ROOT / "static").iterdir():
 if (ROOT / "admin-key.json").exists():
     shutil.copy(ROOT / "admin-key.json", DIST / "admin-key.json")
 (DIST / ".nojekyll").write_text("", encoding="utf-8")
+if os.environ.get("STUDIO") == "1":  # 사장님 작업실 — Cloudflare 배포용 빌드에서만(GitHub Pages 견본엔 안 올림). BASE=https://<프로젝트>.pages.dev 와 같이
+    import studio_build
+    studio_build.build(ROOT, DIST, cfg, base, todo_list, MENU)
 
 print(f"완성: {DIST} · 페이지 {len(MENU) + 2}개 · 글 {len(posts)}편")
 if noindex:

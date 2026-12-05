@@ -1,4 +1,10 @@
 {
+  "ai": {
+    "tone": "따뜻하고 정중한 존댓말, 과장 없이, 사장님이 직접 말하듯",
+    "keywords": "제천 독채 펜션, 청풍호 독채 펜션, 제천 유리온실 펜션, 제천 정원 펜션, 청풍호 펜션",
+    "banned": "최고, 1등, 유일, 국내 최대, 다른 숙소 비교",
+    "model": "gemini-2.5-flash"
+  },
   "name": "The뷰",
   "name_en": "The View, Cheongpung Lake",
   "name_alt": [
@@ -331,6 +337,20 @@
     ]
   ],
   "house_note": "침실 3개, 침대 6개, 욕실 2개는 에어비앤비 등록 정보 기준입니다. 세부 구성은 확인 후 보완합니다.",
+  "gallery": {
+    "title": "사진으로 먼저 둘러보세요",
+    "lead": "정원 끝의 청풍호부터 거실, 유리온실, 침실까지. 위의 띠를 누르면 보고 싶은 곳으로 바로 갑니다. 사진을 누르면 크게 보이고, 옆으로 넘기면 다음 사진입니다.",
+    "groups": [
+      {"label": "풍경 · 청풍호", "text": "정원 끝에서 내려다보는 청풍호. 해 질 녘과 아침, 눈 온 날.", "photos": ["hero", "sunset", "morning", "winter", "lake-table", "chair-view"]},
+      {"label": "거실", "text": "호수 쪽 큰 창과 소파, 피아노.", "photos": ["living", "living-sofa", "living-chair", "living-view", "piano"]},
+      {"label": "주방 · 식탁", "text": "조리 도구가 갖춰진 주방과 거실 식탁.", "photos": ["kitchen", "kitchen2", "dining-table"]},
+      {"label": "유리온실 '가든치유'", "text": "벽 세 면이 접이식 유리문인 식사 공간. 비 오는 날에도, 밤 조명 아래에서도.", "photos": ["glass", "glass-out", "glass-night", "glass-table"]},
+      {"label": "생일상 · 칠순상 · 기념일", "text": "손님들이 유리온실에 풍선과 현수막을 걸어 직접 차린 상차림.", "photos": ["glass-party", "glass-balloons"]},
+      {"label": "침실 · 욕실", "text": "침실 3개, 침대 6개, 욕실 2개.", "photos": ["bed-main", "bed-twin", "bed-view", "bed-bunk", "bath", "bath2"]},
+      {"label": "정원 · 바비큐 · 놀이", "text": "300평 정원과 꽃길, 바비큐 그릴, 여름 간이 수영장.", "photos": ["garden-flowers", "garden-roses", "garden-arch", "garden-gate", "lawn-lake", "lawn-lake2", "lawn-path", "terrace", "grill", "sunset-grill", "pool"]},
+      {"label": "집 바깥", "text": "주황 기와 벽돌집과 잔디 마당.", "photos": ["front", "front-lawn"]}
+    ]
+  },
   "faq": [
     [
       "두 채라는 게 무슨 뜻인가요?",

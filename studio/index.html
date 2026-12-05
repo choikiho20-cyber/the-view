@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>사장님 작업실</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#211C19">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&family=Cormorant+Garamond:ital@1&display=swap">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="#home"><span id="shopName">작업실</span><small>STUDIO</small></a>
+  <div class="bar-r"><a href="#settings">설정</a><a href="#help">사용법</a><a href="/" target="_blank" rel="noopener">홈페이지</a><button type="button" id="logout">나가기</button></div>
+</header>
+<main id="app" class="app" aria-live="polite"><p class="muted">불러오는 중…</p></main>
+<nav class="tabs" aria-label="작업실 메뉴">
+  <a href="#home" data-tab="home">홈</a><a href="#make" data-tab="make">만들기</a><a href="#tools" data-tab="tools">AI 도구</a><a href="#customers" data-tab="customers">기념일</a><a href="#site" data-tab="site">홈페이지</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="make.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
