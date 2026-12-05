@@ -339,16 +339,28 @@
   "house_note": "침실 3개, 침대 6개, 욕실 2개는 에어비앤비 등록 정보 기준입니다. 세부 구성은 확인 후 보완합니다.",
   "gallery": {
     "title": "사진으로 먼저 둘러보세요",
-    "lead": "정원 끝의 청풍호부터 거실, 유리온실, 침실까지. 위의 띠를 누르면 보고 싶은 곳으로 바로 갑니다. 사진을 누르면 크게 보이고, 옆으로 넘기면 다음 사진입니다.",
+    "lead": "더뷰동과 힐뷰동, 두 집의 사진입니다. 위의 띠에서 동과 공간을 누르면 바로 갑니다. 사진을 누르면 크게 보이고, 옆으로 넘기면 다음 사진입니다.",
     "groups": [
-      {"label": "풍경 · 청풍호", "text": "정원 끝에서 내려다보는 청풍호. 해 질 녘과 아침, 눈 온 날.", "photos": ["hero", "sunset", "morning", "winter", "lake-table", "chair-view"]},
-      {"label": "거실", "text": "호수 쪽 큰 창과 소파, 피아노.", "photos": ["living", "living-sofa", "living-chair", "living-view", "piano"]},
-      {"label": "주방 · 식탁", "text": "조리 도구가 갖춰진 주방과 거실 식탁.", "photos": ["kitchen", "kitchen2", "dining-table"]},
-      {"label": "유리온실 '가든치유'", "text": "벽 세 면이 접이식 유리문인 식사 공간. 비 오는 날에도, 밤 조명 아래에서도.", "photos": ["glass", "glass-out", "glass-night", "glass-table"]},
-      {"label": "생일상 · 칠순상 · 기념일", "text": "손님들이 유리온실에 풍선과 현수막을 걸어 직접 차린 상차림.", "photos": ["glass-party", "glass-balloons"]},
-      {"label": "침실 · 욕실", "text": "침실 3개, 침대 6개, 욕실 2개.", "photos": ["bed-main", "bed-twin", "bed-view", "bed-bunk", "bath", "bath2"]},
-      {"label": "정원 · 바비큐 · 놀이", "text": "300평 정원과 꽃길, 바비큐 그릴, 여름 간이 수영장.", "photos": ["garden-flowers", "garden-roses", "garden-arch", "garden-gate", "lawn-lake", "lawn-lake2", "lawn-path", "terrace", "grill", "sunset-grill", "pool"]},
-      {"label": "집 바깥", "text": "주황 기와 벽돌집과 잔디 마당.", "photos": ["front", "front-lawn"]}
+      {"building": "더뷰동", "label": "풍경 · 청풍호", "text": "정원 끝에서 내려다보는 청풍호. 해 질 녘과 맑은 날, 구름 낀 날.", "photos": []},
+      {"building": "더뷰동", "label": "거실", "text": "호수 쪽 큰 창과 가죽 소파, 안락의자.", "photos": []},
+      {"building": "더뷰동", "label": "주방 · 식탁", "text": "조리 도구가 갖춰진 주방과 거실 식탁.", "photos": []},
+      {"building": "더뷰동", "label": "유리온실 '가든치유'", "text": "벽 세 면이 접이식 유리문인 식사 공간. 비 오는 날에도, 밤 조명 아래에서도.", "photos": []},
+      {"building": "더뷰동", "label": "생일상 · 칠순상 · 기념일", "text": "손님들이 유리온실에 풍선과 현수막을 걸어 직접 차린 상차림.", "photos": []},
+      {"building": "더뷰동", "label": "침실 · 욕실", "text": "침실 3개, 침대 6개, 욕실 2개.", "photos": []},
+      {"building": "더뷰동", "label": "정원 · 꽃길", "text": "장미와 수국이 피는 정원, 호수까지 이어지는 디딤돌 길.", "photos": []},
+      {"building": "더뷰동", "label": "바비큐 · 불멍 · 놀이", "text": "바비큐 그릴과 불멍 화로, 여름 간이 수영장.", "photos": []},
+      {"building": "더뷰동", "label": "집 바깥 · 밤 풍경", "text": "주황 기와 벽돌집과 밤에 켜지는 조명 줄.", "photos": []},
+      {"building": "더뷰동", "label": "봄 · 벚꽃길", "text": "집으로 오는 길의 벚꽃과 개나리, 정원의 튤립.", "photos": []},
+      {"building": "더뷰동", "label": "겨울 · 눈 온 날", "text": "눈 덮인 정원과 청풍호.", "photos": []},
+      {"building": "더뷰동", "label": "가까운 곳 나들이", "text": "가까운 계곡과 청풍호 물가, 밤이면 불이 켜지는 다리.", "photos": []},
+      {"building": "힐뷰동", "label": "풍경 · 청풍호", "text": "뒤로는 금수산, 앞으로는 청풍호.", "photos": []},
+      {"building": "힐뷰동", "label": "거실", "text": "85인치 TV와 가죽 소파가 있는 넓은 거실.", "photos": []},
+      {"building": "힐뷰동", "label": "주방 · 식탁", "text": "아일랜드 주방과 여럿이 함께 앉는 긴 식탁.", "photos": []},
+      {"building": "힐뷰동", "label": "이벤트룸", "text": "접이식 유리문을 열면 마당과 이어지는 모임 공간. 긴 테이블과 소파.", "photos": []},
+      {"building": "힐뷰동", "label": "생일상 · 기념일", "text": "돌잔치·백일·환갑·칠순 같은 가족 행사를 여는 곳.", "photos": []},
+      {"building": "힐뷰동", "label": "침실 · 욕실", "text": "침실 4개, 침대 8개, 욕실 3개. 최대 15명.", "photos": []},
+      {"building": "힐뷰동", "label": "마당 · 바비큐 · 불멍", "text": "따로 마련된 바비큐 자리와 불멍 자리, 꽃밭.", "photos": []},
+      {"building": "힐뷰동", "label": "집 바깥", "text": "벽돌집과 아치 현관, 오는 길의 벚꽃.", "photos": []}
     ]
   },
   "faq": [
