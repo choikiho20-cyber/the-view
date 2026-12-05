@@ -23,8 +23,9 @@ def _sha(s):
 
 
 def write(dist, *, script="", style="", font="", connect="", frame="", media="", wasm=False, worker=False,
-          admin=(), admin_connect=""):
-    """dist/_headers 를 쓴다. 반환: (페이지 안 스크립트 수, 인라인 이벤트 수)."""
+          admin=(), admin_connect="", handler_allow=None):
+    """dist/_headers 를 쓴다. 반환: (페이지 안 스크립트 수, 인라인 이벤트 수).
+    handler_allow: 주면 그 on…= 값만 지문으로 허용(템플릿에서 온 것만) — 글 본문에 끼어든 on…= 이 저절로 허용되지 않게(12/5)."""
     adm = {"/" + a.strip("/") for a in admin}
     scripts, handlers = set(), set()
     for f in dist.rglob("*.html"):
@@ -35,6 +36,8 @@ def write(dist, *, script="", style="", font="", connect="", frame="", media="",
             if not re.search(r'type="application/(ld\+)?json"', m.group(1)):   # 데이터 칸은 실행되지 않는다
                 scripts.add(m.group(2))
         handlers |= {html.unescape(v) for v in re.findall(r'\son[a-z]+="([^"]*)"', h)}
+    if handler_allow is not None:
+        handlers &= set(handler_allow)
     hashes = " ".join(sorted(_sha(s) for s in scripts | handlers))
     parts = [
         "default-src 'self'",

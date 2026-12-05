@@ -101,4 +101,13 @@ here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(["npx.cmd" if os.name == "nt" else "npx", "wrangler", "kv", "key", "delete", "pw", "--binding", "KV", "--local"], cwd=here, check=True, capture_output=True)
 ok("KV 를 지우면 처음 비밀번호로 복구", login2(PW) == 200 and login2(NEW) == 401)
 
+print("[대입 막기 — 동시에 12번]")
+from concurrent.futures import ThreadPoolExecutor
+codes = list(ThreadPoolExecutor(12).map(lambda i: login2(f"틀린비밀번호{i}xx"), range(12)))
+ok("동시에 넣어도 15분 10번을 넘으면 잠김", codes.count(429) >= 2 and 200 not in codes and len(codes) - codes.count(429) <= 10, codes)
+ok("잠긴 동안은 맞는 비밀번호도 거절", login2(PW) == 429)
+db = re.search(r'database_name = "([^"]+)"', open(os.path.join(here, "wrangler.toml"), encoding="utf-8").read()).group(1)
+subprocess.run(["npx.cmd" if os.name == "nt" else "npx", "wrangler", "d1", "execute", db, "--local", "--command", "DELETE FROM login_fail"], cwd=here, check=True, capture_output=True)
+ok("잠금을 지우면 다시 들어감", login2(PW) == 200)
+
 print("\n전부 통과")

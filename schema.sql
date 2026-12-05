@@ -26,3 +26,6 @@ CREATE TABLE IF NOT EXISTS outputs (
   created_at TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS outputs_tool ON outputs(tool, created_at);
+
+-- 로그인 대입 막기 표(작업실이 처음 쓸 때 스스로 만든다)
+CREATE TABLE IF NOT EXISTS login_fail (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);

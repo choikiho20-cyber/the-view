@@ -1,7 +1,7 @@
 // 사장님 작업실 API — 프롬프트는 시험판 마케팅도우미 Code.gs 원문을 옮기고 요청서 개선점(지역명 반복 금지·길이/금지어 점검·표절 경고)을 더함.
 // 자동 발송 없음: 문구만 만들고, 사장님이 읽고 직접 보낸다.
 import {
-  json, fail, todayKST, nowKST, checkPassword, setPassword, weakPassword, makeSession, clearSession, tooMany, addFail,
+  json, fail, todayKST, nowKST, checkPassword, setPassword, weakPassword, makeSession, clearSession, guard,
   saveAiKey, loadAiKey, siteData, aiSettings, shopContext, rules, PHONE_RULE, paragraphs, gemini, GEMINI, Friendly,
   nextAlertDate, alertAfterSent, addDays, gh, b64, unb64,
 } from "../../../lib/studio.js";
@@ -36,8 +36,10 @@ export async function onRequest(ctx) {
   if (route("POST", "login")) {
     const ip = request.headers.get("cf-connecting-ip") || "local";
     if (!env.STUDIO_PASSWORD || !env.APP_SECRET) return fail("작업실 비밀번호가 아직 정해지지 않았습니다. 제작사에 문의해 주세요.", 503);
-    if (await tooMany(env, ip)) return fail("여러 번 틀려서 15분 동안 잠겼습니다. 잠시 뒤 다시 해 주세요.", 429);
-    if (!(await checkPassword(env, (await body(request)).password))) { await addFail(env, ip); return fail("비밀번호가 맞지 않습니다.", 401); }
+    const pw = (await body(request)).password;
+    const r = await guard(env, ip, () => checkPassword(env, pw));
+    if (r === "locked") return fail("여러 번 틀려서 15분 동안 잠겼습니다. 잠시 뒤 다시 해 주세요.", 429);
+    if (!r) return fail("비밀번호가 맞지 않습니다.", 401);
     return json({ ok: true }, 200, { "set-cookie": await makeSession(env) });
   }
   if (route("POST", "logout")) return json({ ok: true }, 200, { "set-cookie": clearSession() });
@@ -64,8 +66,9 @@ export async function onRequest(ctx) {
   }
   if (route("POST", "password")) {  // 사장님이 직접 바꾸기 — 지금 비밀번호를 한 번 더 확인(맞지 않으면 로그인과 같은 횟수 제한)
     const b = await body(request), ip = request.headers.get("cf-connecting-ip") || "local";
-    if (await tooMany(env, ip)) return fail("여러 번 틀려서 15분 동안 잠겼습니다. 잠시 뒤 다시 해 주세요.", 429);
-    if (!(await checkPassword(env, b.current))) { await addFail(env, ip); return fail("지금 비밀번호가 맞지 않습니다.", 403); }  // 401 은 화면이 「로그아웃됨」으로 읽고 새로고침하므로 403
+    const r = await guard(env, ip, () => checkPassword(env, b.current));
+    if (r === "locked") return fail("여러 번 틀려서 15분 동안 잠겼습니다. 잠시 뒤 다시 해 주세요.", 429);
+    if (!r) return fail("지금 비밀번호가 맞지 않습니다.", 403);  // 401 은 화면이 「로그아웃됨」으로 읽고 새로고침하므로 403
     const next = String(b.next || "").normalize("NFC"), why = weakPassword(next, site, env);
     if (why) return fail(why);
     await setPassword(env, next);
@@ -480,10 +483,18 @@ export async function onRequest(ctx) {
 
 // 소식 글 HTML — 허용한 태그만, 속성은 전부 뗌(스크립트 · 링크 · 스타일이 홈페이지에 들어가지 않게)
 const ALLOWED = ["p", "h2", "h3", "ul", "ol", "li", "strong", "em", "br"];
+// 공개 홈페이지에 나가는 글 — 허용 태그만 속성 없이 다시 쓰고, 온전한 태그가 아닌 < > 는 전부 글자로 바꾼다.
+// (예전엔 닫히지 않은 「<img src=x onerror=…」가 그대로 남아 뒤의 HTML 과 붙어 실행될 수 있었다 — 12/5 보안 점검)
+const lt = (s) => s.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function cleanHtml(h) {
-  return String(h ?? "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<\/?([a-zA-Z0-9]+)[^>]*>/g, (m, t) => (ALLOWED.includes(t.toLowerCase()) ? (m.startsWith("</") ? `</${t.toLowerCase()}>` : `<${t.toLowerCase()}>`) : ""))
-    .slice(0, 20000);
+  const s = String(h ?? "").slice(0, 20000).replace(/<(script|style)[\s\S]*?<\/\1>/gi, "");
+  let out = "", at = 0;
+  for (const m of s.matchAll(/<(\/?)([a-zA-Z0-9]+)[^<>]*>/g)) {
+    const t = m[2].toLowerCase();
+    out += lt(s.slice(at, m.index)) + (ALLOWED.includes(t) ? `<${m[1]}${t}>` : "");
+    at = m.index + m[0].length;
+  }
+  return out + lt(s.slice(at));
 }
 const attr = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || 0));

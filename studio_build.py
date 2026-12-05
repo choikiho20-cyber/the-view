@@ -63,7 +63,8 @@ def build(root, dist, cfg, base, todo_list, menu_pages):
     shutil.copytree(root / "studio", dist / "studio")
     (dist / "studio" / "site-data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     # 보안 머리글 A+: 바깥 화면 전체(/*)는 지문 CSP, 작업실(/studio/*)·api 는 따로 — sec_headers 가 _headers 를 새로 쓰므로 뒤에 붙인다.
-    sec_headers.write(dist, style="https://fonts.googleapis.com https://cdn.jsdelivr.net", font="https://fonts.gstatic.com https://cdn.jsdelivr.net", admin=admin)
+    sec_headers.write(dist, style="https://fonts.googleapis.com https://cdn.jsdelivr.net", font="https://fonts.gstatic.com https://cdn.jsdelivr.net", admin=admin,
+                      handler_allow={"this.media='all'"})  # 템플릿의 인라인 이벤트는 글꼴 지연 로딩 한 줄뿐 — 다른 on…= 은 막힌다
     with open(dist / "_headers", "a", encoding="utf-8") as fh:
         fh.write(STUDIO_HEADERS)
     robots = dist / "robots.txt"
