@@ -3,7 +3,7 @@
     "tone": "따뜻하고 정중한 존댓말, 과장 없이, 사장님이 직접 말하듯",
     "keywords": "제천 독채 펜션, 청풍호 독채 펜션, 제천 유리온실 펜션, 제천 정원 펜션, 청풍호 펜션",
     "banned": "최고, 1등, 유일, 국내 최대, 다른 숙소 비교",
-    "model": "gemini-2.5-flash"
+    "model": "gemini-3.6-flash"
   },
   "name": "The뷰",
   "name_en": "The View, Cheongpung Lake",

@@ -76,7 +76,7 @@ export async function onRequest(ctx) {
   }
   if (route("POST", "settings")) {
     const b = await body(request);
-    const next = { tone: str(b.tone, 300), keywords: str(b.keywords, 500), banned: str(b.banned, 500), model: str(b.model, 60) || "gemini-2.5-flash" };
+    const next = { tone: str(b.tone, 300), keywords: str(b.keywords, 500), banned: str(b.banned, 500), model: str(b.model, 60) || "gemini-3.6-flash" };
     await env.KV.put("ai_settings", JSON.stringify(next));
     return json({ ok: true });
   }
