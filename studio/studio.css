@@ -114,3 +114,8 @@ h3.sub{font-size:16px;margin:16px 0 4px}
 .src-mini{display:block;width:96px;height:auto;margin:10px 0 0;border-radius:4px;background:#000}
 .stick{position:sticky;top:62px;z-index:10;margin:0 -18px;padding:6px 18px 8px;background:var(--paper);box-shadow:0 1px 0 var(--line)}
 .stick .pv{margin:0 auto;max-height:40vh}
+.guide{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:-8px 0 14px;font-size:14px}
+.guide details{flex:1 1 200px}.guide summary{cursor:pointer;color:var(--ink2);padding:8px 0;list-style:none}.guide summary::before{content:"ⓘ ";color:var(--rose)}
+.guide .in{background:#FBF1E8;border-left:3px solid var(--rose);padding:10px 14px;border-radius:0 4px 4px 0;margin-top:4px}.guide .in p{margin:6px 0}.guide .in ol{margin:6px 0 8px 1.2em;padding:0}.guide .in li{margin:3px 0}
+.vbtn{flex:0 0 auto;text-decoration:none}
+.prow{display:grid;grid-template-columns:1fr 150px;gap:8px;align-items:center}.prow input[type=text]{margin:0}

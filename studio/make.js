@@ -65,7 +65,7 @@
   const fileOf = (blob, name) => new File([blob], name, { type: blob.type });
   // 결과 아래 버튼 줄: 저장 · 공유 (+ 필요하면 인쇄)
   function outBtns(el, getFiles, extra = "") {
-    el.innerHTML = `<div class="btns"><button class="btn main" type="button" data-o="save">저장</button><button class="btn" type="button" data-o="share">공유 (유튜브 · 인스타 앱으로)</button>${extra}</div>`;
+    el.innerHTML = `<div class="btns"><button class="btn main" type="button" data-o="save">저장</button><button class="btn" type="button" data-o="share">공유 (유튜브 · 인스타 앱으로)</button>${extra}</div><p class="small muted">「공유」는 폰의 공유창을 열어 유튜브 · 인스타 앱에 파일을 넘기는 단추입니다. 자동으로 올라가지는 않습니다. PC에서는 「저장」 뒤 올려 주세요.</p>`;
     el.querySelector('[data-o="save"]').onclick = async () => { for (const f of await getFiles()) download(f, f.name); };
     el.querySelector('[data-o="share"]').onclick = async () => share(await getFiles());
   }
@@ -92,7 +92,30 @@
   const FILTER = (b = 1) => `brightness(${b}) contrast(1.05) saturate(1.1)`;
   const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => rej(new Error("사진을 열지 못했습니다.")); i.src = src; });
 
-  const head = (no, title, lead) => `<a class="back" href="#make">‹ 만들기</a><p class="en">${no}</p><h1>${title}</h1><p class="lead">${lead}</p>`;
+  // ── 화면마다 「이 화면 사용법」 + 「▶ 영상 보기」(2·10번) — 글은 여기 한 표, 영상은 올라간 화면에만 단추가 보임 ──
+  const VIDEOS = {};  // 화면 키 → 유튜브 주소. 예: "A6": "https://youtu.be/…"
+  const HELP = {
+    "A1": { w: "폰으로 찍은 영상을 세로 쇼츠 모양으로 맞추고 제목 · 자막 · 상호 · 음악을 얹어 한 편으로 만듭니다. 영상은 이 폰 안에서만 만들어지고 어디에도 올라가지 않습니다.", s: ["「영상 고르기」로 영상을 넣습니다(여러 개면 찍은 순서대로).", "장면마다 「보기」로 확인하고 시작 · 끝을 잡거나 자막을 적습니다.", "화면 모양 · 제목 · 음악을 정하고 「영상 만들기」를 누릅니다. 영상 길이만큼 기다립니다.", "다 되면 「저장」으로 폰에 받거나 「공유」로 유튜브 · 인스타 앱에 넘깁니다."], q: [["AI가 편집하나요?", "아닙니다. 정해진 틀에 맞춰 폰이 다시 그립니다. 「✦ AI 자막」만 AI 키가 있을 때 말을 받아 적습니다."], ["왜 오래 걸리나요?", "실시간으로 녹화하는 방식이라 1분 영상은 약 1분이 걸립니다. 그동안 화면을 끄지 마세요."]] },
+    "A2": { w: "영상의 한 장면이나 사진 위에 큰 글씨를 얹어 유튜브 · 인스타 표지를 만듭니다.", s: ["영상이나 사진을 고릅니다. 영상이면 장면 막대를 움직여 장면을 고릅니다.", "큰 글씨를 적습니다. 줄을 나눌 곳에서 엔터, 크기는 「큰 글씨 크기」 바로.", "모양과 글씨 자리를 고르고 「저장」합니다."], q: [["「AI로 고르기」는 무엇인가요?", "AI 키가 있으면 좋은 장면 하나와 큰 글씨 3안을 골라 줍니다. 없어도 직접 고르면 됩니다."]] },
+    "A3": { w: "여러 장을 한 번에 같은 크기 · 밝기로 맞추고 상호를 찍습니다. 원본 사진은 바뀌지 않습니다.", s: ["사진을 여러 장 고릅니다.", "모양 · 밝기 · 상호 표시를 정하고 미리보기를 봅니다.", "「저장」하면 다듬은 사진이 한 장씩 내려옵니다."], q: [["원본이 바뀌나요?", "아닙니다. 다듬은 사진이 새로 저장되고 원본은 그대로입니다."]] },
+    "A4": { w: "홈페이지 요금 값으로 인스타용 · 매장 출력용 요금표 이미지를 만듭니다.", s: ["넣을 항목에 체크하고, 필요하면 옆 가격 칸을 고칩니다.", "제목을 바꾸고 미리보기를 확인합니다.", "「저장」(이미지) 또는 「A4 인쇄」."], q: [["여기서 바꾼 가격이 홈페이지에도 반영되나요?", "아닙니다. 이 이미지에만 쓰입니다. 홈페이지 요금은 「홈페이지 수정」에서 바꾸세요."]] },
+    "A5": { w: "홈페이지 · 예약 · 공간 링크를 QR 스티커로 만듭니다. 폰 카메라로 비추면 바로 열립니다.", s: ["연결할 주소를 고르거나 적습니다.", "밑에 들어갈 글과 색을 정합니다.", "「저장」해서 스티커 · 명함 인쇄에 쓰거나 「공유」로 보냅니다."], q: [["주소가 바뀌면 붙인 스티커도 바뀌나요?", "아닙니다. QR 안에는 주소만 들어 있어 다시 만들어 붙여야 합니다."]] },
+    "A6": { w: "박 수 · 인원 같은 수량만 넣으면 합계와 카톡으로 보낼 견적 문구가 나옵니다.", s: ["손님 · 모임 이름과 날짜를 적습니다.", "항목마다 수량을 넣습니다. 단가는 이번 견적에서만 고칠 수 있습니다.", "「문구 복사」로 카톡에 붙이거나 「저장」으로 이미지를 받습니다."], q: [["단가를 고치면 홈페이지도 바뀌나요?", "아닙니다. 이번 견적에만 쓰입니다. 기본 단가는 「홈페이지 수정」의 요금에서 옵니다."]] },
+    "A7": { w: "네이버 · 카카오 · 구글 · 인스타 · 당근에 같은 가게 정보를 넣을 수 있게 칸마다 복사 단추를 둡니다. 정보가 같아야 검색에서 한 가게로 묶입니다.", s: ["플랫폼 칸의 「복사」를 누릅니다.", "그 앱의 같은 칸(소개 · 안내 · 영업시간 등)에 붙입니다.", "상호 · 주소 · 전화는 글자 하나까지 같게 둡니다."], q: [["정보가 틀리면 어디서 고치나요?", "「홈페이지 수정」에서 고치면 다음 배포 때 여기도 같이 바뀝니다."]] },
+    "tool/platform": { w: "가게 정보를 바탕으로 네이버 · 카카오 · 구글 · 당근 · 인스타용 소개글 9종의 초안을 AI가 씁니다.", s: ["「만들기」를 누릅니다(AI 키 필요).", "플랫폼별 글을 읽고 틀린 곳을 고칩니다.", "「복사」해서 각 앱의 소개 칸에 붙입니다."], q: [["정보 복사판과 무엇이 다른가요?", "정보 복사판은 정보 그대로, 여기는 AI가 설명글로 다듬어 씁니다. 숫자 · 주소는 꼭 확인하세요."]] },
+    "tool/blog": { w: "잘 쓴 블로그 글의 구조만 빌려 우리 가게 글 초안을 AI가 씁니다. 문장은 베끼지 않습니다.", s: ["참고할 글의 주소나 본문을 붙입니다.", "우리 가게에서 쓸 소재를 몇 줄 적고 「만들기」.", "초안을 읽고 사장님 말투로 다듬어 올립니다."], q: [["그대로 올려도 되나요?", "초안입니다. [확인] 표시와 숫자 · 날짜를 채우고 읽은 뒤 올리세요."]] },
+    "tool/video": { w: "잘된 릴스 · 쇼츠를 보여 주면 우리 가게용 촬영 순서 · 첫 화면 자막 · 캡션을 AI가 만듭니다. 촬영 전에 씁니다.", s: ["참고 영상의 링크나 파일, 본 내용 메모를 넣습니다.", "「촬영 콘티 만들기」를 누릅니다.", "콘티대로 찍고, 찍은 영상은 「만들기 › 영상 자동 편집」에서 편집합니다."], q: [["영상 편집도 여기서 하나요?", "아닙니다. 여기는 찍기 전 계획이고, 편집은 「만들기 › 영상 자동 편집」입니다."]] },
+    "tool/kakao": { w: "카카오톡 채널 자동응답에 넣을 환영 인사 · 질문별 답 · 만실 안내 문구를 AI가 씁니다.", s: ["「만들기」를 누르고 문구를 읽습니다.", "「복사」해서 카카오톡 채널 관리자센터 › 자동응답에 붙입니다.", "요금 · 시간이 바뀌면 다시 만들어 바꿔 넣습니다."], q: [["자동으로 카톡에 들어가나요?", "아닙니다. 복사해서 카카오톡 채널 관리자센터에 직접 붙여야 합니다."]] },
+    "tool/review": { w: "손님 리뷰를 붙이면 다정한 답과 담백한 답 2안을 AI가 씁니다.", s: ["리뷰 글을 붙이고 「답글 만들기」.", "둘 중 하나를 골라 고칩니다.", "「복사」해서 네이버 · 카카오 · 구글 리뷰 답글 칸에 붙입니다."], q: [["나쁜 리뷰도 되나요?", "됩니다. 사과 · 확인 · 개선 순서로 씁니다. 사실과 다른 내용이면 직접 고쳐 쓰세요."]] },
+    "customers": { w: "동의한 손님의 기념일을 기억해 두고 30일 전에 알려 줍니다. 문자는 사장님이 직접 보냅니다.", s: ["체크아웃 때 동의를 받은 손님만 「손님 넣기」에 넣습니다.", "「이번 주 연락할 손님」에 뜨면 「안부 문구 만들기」.", "「문자 열기」나 복사로 직접 보내고 「보냈어요」를 누릅니다."], q: [["자동으로 문자가 가나요?", "아닙니다. 사장님이 직접 보냅니다. 밤 9시~아침 8시는 피하세요."], ["손님이 그만 받겠다고 하면?", "「수신 거부」를 누르면 이름 · 연락처가 지워집니다."]] },
+    "tool/upload": { w: "영상 내용 한 줄과 대본을 넣으면 유튜브 제목 · 설명, 인스타 캡션, 해시태그를 AI가 씁니다.", s: ["영상 내용을 한 줄 적습니다(대본이 있으면 붙입니다).", "「만들기」를 누르고 읽어 봅니다.", "「복사」해서 유튜브 · 인스타 올리기 화면에 붙입니다."], q: [["영상 편집에서 만든 영상이면?", "편집이 끝나면 그 자리에 「AI로 올릴 글 만들기」가 있어 자막을 대본으로 바로 씁니다."]] },
+    "tool/news": { w: "메모 몇 줄과 사진을 넣으면 홈페이지 「소식」에 올릴 글을 AI가 쓰고, 확인 뒤 바로 올립니다.", s: ["무슨 소식인지 메모를 적고 「글 만들기」.", "제목 · 본문을 읽고 [확인] 표시를 채웁니다.", "사진을 넣고 「홈페이지에 올리기」."], q: [["올리면 바로 보이나요?", "1~2분 뒤 홈페이지 소식에 보입니다. 올린 글을 고치거나 내리는 것은 제작사에 말씀해 주세요."]] },
+    "site": { w: "홈페이지의 공지 · 요금 · 사진은 사장님 관리 화면에서 바꾸고, 소식 글은 「AI 도구 › 소식 글」에서 바로 올립니다.", s: ["「관리 화면 열기」를 누릅니다(정식 도메인을 연결하면 단추가 생깁니다).", "바꿀 칸을 고치고 저장합니다. 1~2분 뒤 홈페이지에 반영됩니다.", "「지금 비어 있는 칸」에 뜬 것부터 채웁니다."], q: [["연락처는 왜 네이버와 같아야 하나요?", "상호 · 주소 · 전화가 글자 하나까지 같아야 검색이 한 가게로 묶습니다."], ["저장했는데 안 바뀌어요", "2분 넘게 안 바뀌면 제작사에 말씀해 주세요."]] },
+    "settings": { w: "가게 정보, AI 키, 비밀번호, 글쓰기 말투를 관리합니다.", s: ["가게 정보를 확인합니다(홈페이지와 같은 값).", "구글 AI 스튜디오에서 받은 키를 넣고 「AI 연결 테스트」.", "처음 받은 비밀번호는 「비밀번호 바꾸기」로 바꿉니다."], q: [["AI 키는 어디서 받나요?", "aistudio.google.com 에서 구글 계정으로 무료로 만들 수 있습니다. 키는 남에게 보여 주지 마세요."], ["돈이 드나요?", "무료 한도 안에서는 0원입니다. 한도가 넘으면 「사용량 초과」로 잠시 멈춥니다."]] },
+  };
+  const help = (k) => { const h = HELP[k]; if (!h) return ""; const v = VIDEOS[k]; return `<div class="guide">${v ? `<a class="btn sm vbtn" href="${v}" target="_blank" rel="noopener">▶ 영상 보기</a>` : ""}<details><summary>이 화면 사용법</summary><div class="in"><p>${h.w}</p><ol>${h.s.map((x) => `<li>${x}</li>`).join("")}</ol>${h.q.map(([q, a]) => `<p><b>${q}</b><br>${a}</p>`).join("")}</div></details></div>`; };
+
+  const head = (no, title, lead) => `<a class="back" href="#make">‹ 만들기</a><p class="en">${no}</p><h1>${title}</h1><p class="lead">${lead}</p>${help(no)}`;
 
   // ── 만들기 첫 화면 ───────────────────────────────────
   const TOOLS = [["video", "A1", "영상 자동 편집", "폰 영상 → 세로 쇼츠 · 자막 · 음악"], ["thumb", "A2", "썸네일", "장면 고르고 글씨 얹기"],
@@ -150,15 +173,16 @@
   // ── A4 가격표 ───────────────────────────────────────
   async function price() {
     const S = await site();
-    app.innerHTML = head("A4", "요금표", "홈페이지 요금과 같은 값으로 만듭니다. 요금은 홈페이지 관리 화면에서 고치면 다음 배포 때 요금표 · 견적에도 같이 바뀝니다.") + `
+    app.innerHTML = head("A4", "요금표", "홈페이지 요금 값으로 인스타용 · 매장 출력용 요금표 이미지를 만듭니다. 가격은 이 이미지에서만 고칠 수 있고, 홈페이지 요금은 「홈페이지 수정」에서 바꿉니다.") + `
       <section class="card"><label class="f">제목</label><input type="text" id="pT" value="요금 안내" maxlength="20">
         <p class="f small muted" style="margin-top:14px">넣을 항목</p>
-        ${S.products.map((p, i) => `<label class="check"><input type="checkbox" data-i="${i}" ${p.price ? "checked" : ""}> ${esc(p.name)} <span class="muted small">${esc(p.price || "가격 없음 → 「상담 후 안내」")}</span></label>`).join("")}
+        ${S.products.map((p, i) => `<div class="prow"><label class="check"><input type="checkbox" data-i="${i}" ${p.price ? "checked" : ""}> ${esc(p.name)}</label><input type="text" data-p="${i}" value="${esc(p.price || "")}" placeholder="상담 후 안내" maxlength="20"></div>`).join("")}
+        <p class="small muted">여기서 바꾼 가격은 이 이미지에만 쓰입니다. 홈페이지 요금은 <a href="#site">홈페이지 수정</a>에서 바꾸세요.</p>
         <canvas id="pC" class="pv" width="1080" height="1350"></canvas><div id="pO"></div></section>`;
     await fonts();
     const cv = $("#pC"), ctx = cv.getContext("2d");
     function draw() {
-      const items = $$("[data-i]").filter((x) => x.checked).map((x) => S.products[+x.dataset.i]);
+      const items = $$("[data-i]").filter((x) => x.checked).map((x) => ({ ...S.products[+x.dataset.i], price: $(`[data-p="${x.dataset.i}"]`).value.trim() }));
       ctx.fillStyle = IVORY; ctx.fillRect(0, 0, 1080, 1350);
       ctx.textAlign = "center"; ctx.fillStyle = ACCENT; ctx.font = `italic 400 30px "Cormorant Garamond", serif`; ctx.fillText("RATES", 540, 120);
       ctx.fillStyle = INK; ctx.font = `400 64px ${SERIF}`; ctx.fillText($("#pT").value, 540, 205);
@@ -601,7 +625,7 @@
 
   // ── AI 도구 ⑨ 올릴 글 ───────────────────────────────
   async function upload() {
-    app.innerHTML = `<a class="back" href="#tools">‹ AI 도구</a><p class="en">09</p><h1>올릴 글</h1><p class="lead">영상 내용을 한 줄 적으면 유튜브 제목 · 설명, 인스타 캡션, 해시태그를 써 드립니다. 「만들기 › 영상 편집」에서 영상을 다 만든 뒤에도 같은 버튼이 있습니다.</p>
+    app.innerHTML = `<a class="back" href="#tools">‹ AI 도구</a><p class="en">07</p><h1>올릴 글</h1><p class="lead">영상 내용을 한 줄 적으면 유튜브 제목 · 설명, 인스타 캡션, 해시태그를 써 드립니다. 「만들기 › 영상 편집」에서 영상을 다 만든 뒤에도 같은 버튼이 있습니다.</p>${help("tool/upload")}
       <section class="card"><label class="f">영상 내용 한 줄</label><input type="text" id="uT" placeholder="예: 송년회 단체답례품 100개 포장하는 과정">
         <label class="f">영상 속 말 · 자막 (있으면)</label><textarea id="uS" placeholder="영상에서 한 말이나 자막을 붙여넣으세요"></textarea>
         <div class="btns">${aiBtn("uGo", "올릴 글 만들기")}</div><div id="uOut"></div></section>`;
@@ -615,7 +639,7 @@
 
   // ── AI 도구 ⑩ 소식 글 → 홈페이지 ────────────────────────
   async function news() {
-    app.innerHTML = `<a class="back" href="#tools">‹ AI 도구</a><p class="en">10</p><h1>소식 글</h1><p class="lead">메모 몇 줄과 사진을 넣으면 홈페이지 「소식」에 올릴 글을 써 드립니다. 읽고 고친 뒤 「홈페이지에 올리기」를 누르면 1~2분 뒤 홈페이지에 나옵니다.</p>
+    app.innerHTML = `<a class="back" href="#tools">‹ AI 도구</a><p class="en">08</p><h1>소식 글</h1><p class="lead">메모 몇 줄과 사진을 넣으면 홈페이지 「소식」에 올릴 글을 써 드립니다. 읽고 고친 뒤 「홈페이지에 올리기」를 누르면 1~2분 뒤 홈페이지에 나옵니다.</p>${help("tool/news")}
       <section class="card"><label class="f">무슨 소식인가요 (메모)</label><textarea id="nM" placeholder="예: 12월 단체답례품 예약 받기 시작. 송년회 · 졸업식용. 2주 전 예약, 30개부터 개별 포장 가능."></textarea>
         <label class="f">검색되고 싶은 말 (비워도 됩니다)</label><input type="text" id="nK" placeholder="예: 안양 송년회 답례품">
         <label class="f">사진 (5장까지 · 첫 문단 뒤에 들어감)</label><input type="file" id="nP" accept="image/*" multiple>
@@ -648,5 +672,5 @@
     };
   }
 
-  window.MAKE = { make, grid, manage, "tool/upload": upload, "tool/news": news,"make/qr": qr, "make/price": price, "make/quote": quote, "make/info": info, "make/photo": photo, "make/thumb": thumb, "make/video": video };
+  window.MAKE = { make, grid, manage, help, "tool/upload": upload, "tool/news": news,"make/qr": qr, "make/price": price, "make/quote": quote, "make/info": info, "make/photo": photo, "make/thumb": thumb, "make/video": video };
 })();

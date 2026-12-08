@@ -59,8 +59,7 @@
   const TOOLS = [["platform", "01", "플랫폼 정보", "네이버·카카오·구글·당근·인스타 소개글 9종"], ["blog", "02", "블로그 따라쓰기", "잘 쓴 글의 구조만 빌려 초안"],
     ["video", "03", "영상 콘티", "링크·파일·메모 → 촬영 콘티"], ["kakao", "04", "카톡 자동응답", "웰컴 + 질문별 답 + 만실 3단계"],
     ["review", "05", "리뷰 답글", "붙여넣으면 다정·담백 2안"], ["customers", "06", "기념일 안부", "동의한 손님 · 안부 문구"],
-    ["make/video", "07", "영상 자막 받아쓰기", "영상 편집 안 「AI 자막」 · 말한 대로 자막"], ["make/thumb", "08", "썸네일 장면 · 글씨", "썸네일 안 「AI로 고르기」"],
-    ["upload", "09", "올릴 글", "유튜브 제목 · 설명 · 인스타 캡션 · 해시태그"], ["news", "10", "소식 글", "메모 몇 줄 → 홈페이지 소식에 바로 올리기"]];
+    ["upload", "07", "올릴 글", "유튜브 제목 · 설명 · 인스타 캡션 · 해시태그"], ["news", "08", "소식 글", "메모 몇 줄 → 홈페이지 소식에 바로 올리기"]];
   const toolGrid = () => `<div class="grid">${TOOLS.map(([k, n, t, d]) => `<a class="tile" href="#${k === "customers" || k.startsWith("make/") ? k : "tool/" + k}"><span class="no">${n}</span><h3>${t}</h3><p>${d}</p></a>`).join("")}</div>`;
   async function tools() {
     const key = (await api("home")).steps.key;
@@ -102,7 +101,7 @@
   async function toolPlatform() {
     const checks = await api("platform-check");
     app.innerHTML = `<a class="back" href="#tools">‹ 도구</a><h1>플랫폼 정보 통일</h1>
-      <p class="lead">네이버 · 카카오맵 · 구글 · 당근 · 인스타 · 블로그 · 유튜브에 붙여넣을 소개글 9종을 만듭니다. 상호 · 주소 · 전화 · 시간은 모든 곳에서 글자 하나까지 같게 맞추세요.</p>
+      <p class="lead">네이버 · 카카오맵 · 구글 · 당근 · 인스타 · 블로그 · 유튜브에 붙여넣을 소개글 9종을 만듭니다. 상호 · 주소 · 전화 · 시간은 모든 곳에서 글자 하나까지 같게 맞추세요.</p>${window.MAKE.help("tool/platform")}
       <button class="btn main full" id="go">소개글 9종 만들기</button><div id="res"></div>${await history("platform", (b) => platformItems(b.items, checks))}`;
     $("#go").onclick = (e) => busy(e.target, "만드는 중… (30초쯤)", async () => {
       const r = await api("tool/platform", { body: {} });
@@ -123,7 +122,7 @@
     <h3 style="margin-top:16px">참고 글 구조</h3><div class="out">${esc(r.structure)}</div>`;
   async function toolBlog() {
     app.innerHTML = `<a class="back" href="#tools">‹ 도구</a><h1>블로그 따라쓰기</h1>
-      <p class="lead">잘 쓴 인플루언서 글을 붙여넣으면 <b>문장은 베끼지 않고 구조만</b> 따라 우리 글 초안을 만듭니다. 발행은 글해줌이나 블로그에서 직접 해 주세요.</p>
+      <p class="lead">잘 쓴 인플루언서 글을 붙여넣으면 <b>문장은 베끼지 않고 구조만</b> 따라 우리 글 초안을 만듭니다. 발행은 글해줌이나 블로그에서 직접 해 주세요.</p>${window.MAKE.help("tool/blog")}
       <section class="card"><label class="f" for="topic">우리 주제 (필수)</label><input type="text" id="topic" placeholder="예: 호숫가 독채에서 보낸 칠순 가족 모임 후기">
       <label class="f" for="kw">넣을 키워드 (비우면 설정의 키워드)</label><input type="text" id="kw">
       <label class="f" for="ref">참고 글 본문 (선택)</label><textarea id="ref" placeholder="잘 쓴 블로그 글 본문을 붙여넣으세요"></textarea>
@@ -141,7 +140,7 @@
     <h3 style="margin-top:14px">캡션 · 해시태그</h3><div class="out">${esc(r.caption)}</div><div class="btns">${copyBtn(r.caption, "캡션 복사")}</div>`;
   async function toolVideo() {
     app.innerHTML = `<a class="back" href="#tools">‹ 도구</a><h1>영상 레퍼런스 → 촬영 콘티</h1>
-      <p class="lead">잘된 릴스 · 쇼츠를 보여 주면 우리 펜션용 촬영 콘티 · 첫 화면 자막 · 캡션을 만듭니다.</p>
+      <p class="lead">잘된 릴스 · 쇼츠를 보여 주면 우리 펜션용 촬영 콘티 · 첫 화면 자막 · 캡션을 만듭니다.</p>${window.MAKE.help("tool/video")}
       <p class="notice">다른 사람 영상은 <b>분석용으로만</b> 씁니다. 받은 영상을 다시 올리거나 그대로 따라 쓰면 안 됩니다. 올린 파일은 분석이 끝나면 바로 지웁니다.</p>
       <section class="card"><p class="f">레퍼런스를 어떻게 줄까요?</p><div class="seg" id="mode">
         <button type="button" class="on" data-m="youtube">유튜브 링크</button><button type="button" data-m="file">영상 파일</button><button type="button" data-m="memo">메모만</button></div>
@@ -192,7 +191,7 @@
     <div class="btns">${copyBtn(it.keyword, "키워드 복사")}${copyBtn(it.answer, "답변 복사")}</div></div>`).join("");
   async function toolKakao() {
     app.innerHTML = `<a class="back" href="#tools">‹ 도구</a><h1>카톡 자동응답 문구</h1>
-      <p class="lead">웰컴 메시지와 자주 묻는 질문 답을 만듭니다. 카카오톡 채널 관리자센터 › 채팅 › 자동응답에 하나씩 붙여넣으세요. 이 앱이 카톡으로 직접 보내지는 않습니다.</p>
+      <p class="lead">웰컴 메시지와 자주 묻는 질문 답을 만듭니다. 카카오톡 채널 관리자센터 › 채팅 › 자동응답에 하나씩 붙여넣으세요. 이 앱이 카톡으로 직접 보내지는 않습니다.</p>${window.MAKE.help("tool/kakao")}
       <button class="btn main full" id="go">자동응답 문구 만들기</button><div id="res"></div>${await history("kakao", kakaoOut)}`;
     $("#go").onclick = (e) => busy(e.target, "만드는 중… (30초쯤)", async () => {
       const r = await api("tool/kakao", { body: {} });
@@ -206,7 +205,7 @@
     <h3 style="font-size:15px;margin-top:10px">담백하게</h3><div class="out">${esc(x.b)}</div><div class="btns">${copyBtn(x.b)}</div></div>`).join("");
   async function toolReview() {
     app.innerHTML = `<a class="back" href="#tools">‹ 도구</a><h1>리뷰 답글</h1>
-      <p class="lead">리뷰를 붙여넣으면 답글 두 가지(다정 · 담백)를 만듭니다. 한 번에 10개까지. 등록은 네이버 · 구글에서 직접 해 주세요.</p>
+      <p class="lead">리뷰를 붙여넣으면 답글 두 가지(다정 · 담백)를 만듭니다. 한 번에 10개까지. 등록은 네이버 · 구글에서 직접 해 주세요.</p>${window.MAKE.help("tool/review")}
       <section class="card"><div id="rows"></div><div class="btns"><button class="btn" type="button" id="add">+ 리뷰 하나 더</button></div>
       <button class="btn main full" id="go" style="margin-top:14px">답글 만들기</button></section><div id="res"></div>${await history("review", reviewOut)}`;
     const addRow = () => {
@@ -234,7 +233,7 @@
         <button class="btn sm main" type="button" data-act="sent">보냈어요</button></div>` : ""}
       <div class="btns"><button class="btn sm" type="button" data-act="withdraw">수신 거부</button></div></div>`;
     app.innerHTML = `<h1>기념일 안부</h1>
-      <p class="lead">체크아웃 때 「다음 기념일에 안부 연락 드려도 될까요?」라고 여쭤 보고, <b>동의한 손님만</b> 넣으세요. 다음 기념일 30일 전에 이 화면에 뜹니다.</p>
+      <p class="lead">체크아웃 때 「다음 기념일에 안부 연락 드려도 될까요?」라고 여쭤 보고, <b>동의한 손님만</b> 넣으세요. 다음 기념일 30일 전에 이 화면에 뜹니다.</p>${window.MAKE.help("customers")}
       <p class="notice">문구는 안부 중심입니다(할인 · 이벤트 문구 없음). 카톡이나 문자로 <b>사장님이 직접</b> 보내고 「보냈어요」를 누르면 내년으로 넘어갑니다. 밤 9시~아침 8시에는 보내지 마세요. 광고성 문자 규칙은 제작사가 따로 안내합니다.</p>
       <section class="card"><h2>이번 주 연락할 손님 ${due.length}명</h2>${due.length ? due.map((c) => card(c, true)).join("") : `<p class="muted">이번 주는 없습니다.</p>`}</section>
       <section class="card"><h2>손님 넣기</h2>
@@ -266,7 +265,7 @@
   // ── 설정 ────────────────────────────────────────────
   async function settings() {
     const s = await api("settings");
-    app.innerHTML = `<h1>설정</h1>
+    app.innerHTML = `<h1>설정</h1>${window.MAKE.help("settings")}
       <section class="card"><h2>가게 정보</h2><p class="small muted">홈페이지와 같은 값입니다. AI가 이 정보만 보고 글을 씁니다. 빈 칸은 AI가 지어내지 않고 [확인]으로 남깁니다.</p>
         ${s.shop.map(([k, v]) => `<div class="item head"><span class="muted small">${esc(k)}</span><span>${v ? esc(v) : `<span class="warn small">비어 있음</span>`}</span></div>`).join("")}
         <div class="btns"><a class="btn" href="#site">홈페이지 칸 보기</a><button class="btn main" id="infoOk" type="button">확인했어요</button></div></section>
@@ -305,7 +304,7 @@
   // ── 홈페이지 (공지 · 요금 · 사진 · 소식은 사장님 관리 화면에서 바꾼다) ─────────
   async function site() {
     const h = await api("home"), s = SITE;
-    app.innerHTML = `<h1>홈페이지</h1><section class="card"><h2>공지 · 요금 · 사진 고치기</h2>
+    app.innerHTML = `<h1>홈페이지 수정</h1>${window.MAKE.help("site")}<section class="card"><h2>공지 · 요금 · 사진 고치기</h2>
       <p class="muted">홈페이지 내용은 사장님 관리 화면에서 바꿉니다. 소식 글은 「AI 도구 › 소식 글」에서 바로 올릴 수도 있습니다.</p>
       ${s.admin_url ? `<div class="btns"><a class="btn main" href="${esc(s.admin_url)}" target="_blank" rel="noopener">관리 화면 열기</a></div>`
         : `<p class="small muted">관리 화면은 정식 도메인을 연결할 때 열립니다. 열리면 이 자리에 버튼이 생깁니다.</p>`}</section>
