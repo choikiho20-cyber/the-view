@@ -359,12 +359,16 @@
         L.forEach((l, i) => { const y = H / 2 + (i - (L.length - 1) / 2) * lh; ctx.strokeText(l, W / 2, y); ctx.fillStyle = i === 0 ? "#fff" : "#F6C98B"; ctx.fillText(l, W / 2, y); });
         ctx.fillStyle = "#fff"; ctx.font = `600 ${U * 0.045}px ${SANS}`; ctx.fillText(sub, W / 2, H / 2 + (L.length / 2) * lh + U * 0.06);
       } else {
-        ctx.font = `700 ${U * 0.085}px ${SANS}`; const L = wrap(ctx, title, W * 0.7, 2), lh = U * 0.105, pad = U * 0.04;
-        const bw = Math.max(...L.map((l) => ctx.measureText(l).width), 10) + pad * 2;
-        ctx.fillStyle = ACCENT; ctx.fillRect(U * 0.05, U * 0.06, bw, lh * L.length + pad);
-        ctx.fillStyle = "#fff"; ctx.textAlign = "left"; L.forEach((l, i) => ctx.fillText(l, U * 0.05 + pad, U * 0.06 + pad * 0.4 + lh * (i + 0.8)));
-        ctx.fillStyle = INK; ctx.fillRect(U * 0.05, U * 0.06 + lh * L.length + pad, ctx.measureText(sub).width * 0.6 + pad * 2, U * 0.075);
-        ctx.fillStyle = "#fff"; ctx.font = `600 ${U * 0.04}px ${SANS}`; ctx.fillText(sub, U * 0.05 + pad, U * 0.06 + lh * L.length + pad + U * 0.052);
+        // 큰 글씨가 비어 있으면 글자 없는 색 사각형(기둥)이 남지 않게 건너뛰고, 작은 글씨만 맨 위에 둔다
+        ctx.font = `700 ${U * 0.085}px ${SANS}`; const L = wrap(ctx, title, W * 0.7, 2).filter(Boolean), lh = U * 0.105, pad = U * 0.04;
+        const top = L.length ? U * 0.06 + lh * L.length + pad : U * 0.06;
+        if (L.length) {
+          const bw = Math.max(...L.map((l) => ctx.measureText(l).width), 10) + pad * 2;
+          ctx.fillStyle = ACCENT; ctx.fillRect(U * 0.05, U * 0.06, bw, lh * L.length + pad);
+          ctx.fillStyle = "#fff"; ctx.textAlign = "left"; L.forEach((l, i) => ctx.fillText(l, U * 0.05 + pad, U * 0.06 + pad * 0.4 + lh * (i + 0.8)));
+        }
+        ctx.font = `600 ${U * 0.04}px ${SANS}`; ctx.fillStyle = INK; ctx.fillRect(U * 0.05, top, ctx.measureText(sub).width + pad * 2, U * 0.075);
+        ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(sub, U * 0.05 + pad, top + U * 0.052);
       }
     }
     draw();
