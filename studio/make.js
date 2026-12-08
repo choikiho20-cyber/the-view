@@ -549,13 +549,13 @@
         if (v.videoWidth) { ctx.filter = auto ? FILTER(1.06) : "none"; cover(ctx, v, v.videoWidth, v.videoHeight, W, H); ctx.filter = "none"; }
         ctx.textAlign = "center"; ctx.lineJoin = "round";
         if (title) {
-          ctx.font = `800 ${U * 0.062}px ${SANS}`; const L = wrap(ctx, title, W * 0.88, 2), y0 = H * (H > W ? 0.13 : 0.12);
+          ctx.font = `800 ${U * 0.062}px ${SANS}`; const L = wrap(ctx, title, W * 0.88, 2, true), y0 = H * (H > W ? 0.13 : 0.12);
           ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(0, y0 - U * 0.075, W, L.length * U * 0.08 + U * 0.05);
           ctx.fillStyle = "#fff"; L.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * U * 0.08));
         }
         const t = cur ? v.currentTime - cur.a : 0, sub = !cur ? "" : cur.cues ? (cur.cues.find((c) => t >= c.start && t < c.end) || {}).text : cur.cap;
         if (sub) {
-          ctx.font = `700 ${U * 0.056}px ${SANS}`; const L = wrap(ctx, sub, W * 0.86, 2), y0 = H * (H > W ? 0.76 : 0.82);
+          ctx.font = `700 ${U * 0.056}px ${SANS}`; const L = wrap(ctx, sub, W * 0.86, 2, true), y0 = H * (H > W ? 0.76 : 0.82);
           ctx.lineWidth = U * 0.012; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.fillStyle = "#fff";
           L.forEach((l, i) => { ctx.strokeText(l, W / 2, y0 + i * U * 0.072); ctx.fillText(l, W / 2, y0 + i * U * 0.072); });
         }
