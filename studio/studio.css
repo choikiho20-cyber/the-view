@@ -112,3 +112,5 @@ h3.sub{font-size:16px;margin:16px 0 4px}
 .out.news{white-space:normal;background:#fff;border:1px solid var(--line);min-height:160px}
 .out.news h2{font-size:18px;margin:14px 0 4px}.out.news p{margin:8px 0}.out.news li{margin-left:1.2em}
 .src-mini{display:block;width:96px;height:auto;margin:10px 0 0;border-radius:4px;background:#000}
+.stick{position:sticky;top:62px;z-index:10;margin:0 -18px;padding:6px 18px 8px;background:var(--paper);box-shadow:0 1px 0 var(--line)}
+.stick .pv{margin:0 auto;max-height:40vh}

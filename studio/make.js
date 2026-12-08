@@ -71,13 +71,13 @@
   }
 
   // ── 캔버스 그리기 도우미 ─────────────────────────────
-  // 줄바꿈: 사장님이 친 엔터는 지키고, 넘치면 글자 단위로 접음(한국어는 띄어쓰기보다 글자 단위가 자연스러움)
-  function wrap(ctx, text, maxW, maxLines = 3) {
+  // 줄바꿈: 사장님이 친 엔터는 지키고, 넘치면 글자 단위로 접음(byWord 면 띄어쓰기에서 먼저 접어 한 글자만 외톨이로 남지 않게 — 썸네일용)
+  function wrap(ctx, text, maxW, maxLines = 3, byWord = false) {
     const out = [];
     for (const para of String(text).split("\n")) {
       let line = "";
       for (const ch of para) {
-        if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch.trimStart(); } else line += ch;
+        if (ctx.measureText(line + ch).width > maxW && line) { const sp = byWord ? line.lastIndexOf(" ") : -1; if (sp > 0 && ch !== " ") { out.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; } else { out.push(line); line = ch.trimStart(); } } else line += ch;
       }
       out.push(line);
     }
@@ -298,18 +298,20 @@
     const S = await site();
     app.innerHTML = head("A2", "썸네일", "영상에서 장면을 고르거나 사진을 넣고, 글씨를 얹습니다. 첫눈에 무슨 영상인지 보이게 짧게 쓰세요.") + `
       <section class="card"><label class="btn main full" style="cursor:pointer">영상이나 사진 고르기<input type="file" id="tF" accept="video/*,image/*" hidden></label>
+        <div class="stick"><canvas id="tC" class="pv"></canvas></div>
         <div id="tV" hidden><label class="f">장면 고르기 (밀어서)</label><input type="range" id="tR" min="0" max="1" step="0.01" value="0.3"><video id="tVid" muted playsinline preload="auto" hidden></video></div>
         <label class="f">모양</label><div class="seg" id="tS">${[["유튜브 가로", "1280x720"], ["쇼츠 · 릴스 세로", "1080x1920"], ["정사각", "1080x1080"]].map(([t, s], i) => `<button type="button" data-s="${s}" class="${i === 0 ? "on" : ""}">${t}</button>`).join("")}</div>
         <div class="btns">${aiBtn("tAi", "AI로 장면 · 큰 글씨 고르기")}</div><div id="tAiOut"></div>
-        <label class="f">큰 글씨 (엔터로 줄바꿈 · 두 줄까지)</label><textarea id="tT" style="min-height:76px" placeholder="예: 회사 송년회 답례품\n100개 포장하는 날"></textarea>
+        <label class="f">큰 글씨 (줄을 나눌 곳에서 엔터 · 두 줄까지)</label><textarea id="tT" style="min-height:76px" placeholder="예: 회사 송년회 답례품\n100개 포장하는 날"></textarea>
+        <label class="f">큰 글씨 크기 <span id="tZv">100</span>%</label><input type="range" id="tZ" min="60" max="160" step="5" value="100">
         <label class="f">작은 글씨</label><input type="text" id="tU" value="${esc(S.name)}">
         <label class="f">글씨 모양</label><div class="seg" id="tK">${[["아래 띠", "band"], ["가운데 크게", "center"], ["왼쪽 위 라벨", "label"]].map(([t, k], i) => `<button type="button" data-k="${k}" class="${i === 0 ? "on" : ""}">${t}</button>`).join("")}</div>
-        <canvas id="tC" class="pv"></canvas><div id="tO"></div></section>`;
+        <div id="tO"></div></section>`;
     let src = null, sw = 0, sh = 0;
     const vid = $("#tVid"), cv = $("#tC"), ctx = cv.getContext("2d");
     const seg = (id, k) => app.querySelector(`#${id} .on`).dataset[k];
     app.querySelectorAll(".seg").forEach((g) => g.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
-    $("#tT").oninput = draw; $("#tU").oninput = draw;
+    $("#tT").oninput = draw; $("#tU").oninput = draw; $("#tZ").oninput = () => { $("#tZv").textContent = $("#tZ").value; draw(); };
     $("#tF").onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
       const url = URL.createObjectURL(f);
@@ -346,21 +348,21 @@
       const [W, H] = seg("tS", "s").split("x").map(Number), kind = seg("tK", "k"); cv.width = W; cv.height = H;
       ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
       if (src) { ctx.filter = FILTER(1.06); cover(ctx, src, sw, sh, W, H); ctx.filter = "none"; }
-      const title = $("#tT").value.trim(), sub = $("#tU").value.trim(), U = Math.min(W, H);
+      const title = $("#tT").value.trim(), sub = $("#tU").value.trim(), U = Math.min(W, H), Z = +$("#tZ").value / 100;
       if (kind === "band") {
         const g = ctx.createLinearGradient(0, H * 0.45, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.78)"); ctx.fillStyle = g; ctx.fillRect(0, H * 0.45, W, H * 0.55);
-        ctx.font = `700 ${U * 0.1}px ${SANS}`; const L = wrap(ctx, title, W * 0.88, 2);
-        ctx.fillStyle = "#fff"; ctx.textAlign = "left"; L.forEach((l, i) => ctx.fillText(l, W * 0.06, H - U * 0.14 - (L.length - 1 - i) * U * 0.12));
+        ctx.font = `700 ${U * 0.1 * Z}px ${SANS}`; const L = wrap(ctx, title, W * 0.88, 2, true);
+        ctx.fillStyle = "#fff"; ctx.textAlign = "left"; L.forEach((l, i) => ctx.fillText(l, W * 0.06, H - U * 0.14 - (L.length - 1 - i) * U * 0.12 * Z));
         ctx.fillStyle = "#F0D9C4"; ctx.font = `600 ${U * 0.045}px ${SANS}`; ctx.fillText(sub, W * 0.06, H - U * 0.06);
       } else if (kind === "center") {
         ctx.fillStyle = "rgba(0,0,0,.42)"; ctx.fillRect(0, 0, W, H);
-        ctx.font = `800 ${U * 0.12}px ${SANS}`; const L = wrap(ctx, title, W * 0.86, 2), lh = U * 0.145;
-        ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.lineWidth = U * 0.018; ctx.strokeStyle = "rgba(0,0,0,.6)";
+        ctx.font = `800 ${U * 0.12 * Z}px ${SANS}`; const L = wrap(ctx, title, W * 0.86, 2, true), lh = U * 0.145 * Z;
+        ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.lineWidth = U * 0.018 * Z; ctx.strokeStyle = "rgba(0,0,0,.6)";
         L.forEach((l, i) => { const y = H / 2 + (i - (L.length - 1) / 2) * lh; ctx.strokeText(l, W / 2, y); ctx.fillStyle = i === 0 ? "#fff" : "#F6C98B"; ctx.fillText(l, W / 2, y); });
         ctx.fillStyle = "#fff"; ctx.font = `600 ${U * 0.045}px ${SANS}`; ctx.fillText(sub, W / 2, H / 2 + (L.length / 2) * lh + U * 0.06);
       } else {
         // 큰 글씨가 비어 있으면 글자 없는 색 사각형(기둥)이 남지 않게 건너뛰고, 작은 글씨만 맨 위에 둔다
-        ctx.font = `700 ${U * 0.085}px ${SANS}`; const L = wrap(ctx, title, W * 0.7, 2).filter(Boolean), lh = U * 0.105, pad = U * 0.04;
+        ctx.font = `700 ${U * 0.085 * Z}px ${SANS}`; const L = wrap(ctx, title, W * 0.7, 2, true).filter(Boolean), lh = U * 0.105 * Z, pad = U * 0.04;
         const top = L.length ? U * 0.06 + lh * L.length + pad : U * 0.06;
         if (L.length) {
           const bw = Math.max(...L.map((l) => ctx.measureText(l).width), 10) + pad * 2;
