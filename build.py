@@ -182,6 +182,7 @@ def page(path, title, description, body, lds, og_title=None, extra="", preload="
         channels="".join(f'<li><a href="{escape(c["url"])}" target="_blank" rel="noopener">{escape(c["name"])}</a></li>' for c in filled) or "<li>준비 중</li>",
         biz=(escape(biz) + " · ") if biz else "", year=today.year, updated=today.isoformat(),
         route_url=route_url, extra=extra,
+        studio=(f' <a class="st" href="{base}/studio/" rel="nofollow">작업실</a>' if os.environ.get("STUDIO") == "1" else ""),
         # 머리 「예약 문의」 — 페이지에 예약 칸이 있으면 그 칸(그 페이지의 동 것), 없으면 두 동을 나눠 보여 주는 첫 화면 예약 칸
         book_href="#book" if 'id="book"' in body else f"{base}/#book",
     )
