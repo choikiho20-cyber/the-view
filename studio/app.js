@@ -280,7 +280,7 @@
         <label class="f" for="pwCur">지금 비밀번호</label><input type="password" id="pwCur" autocomplete="current-password">
         <label class="f" for="pwNew">새 비밀번호</label><input type="password" id="pwNew" autocomplete="new-password">
         <label class="f" for="pwNew2">새 비밀번호 한 번 더</label><input type="password" id="pwNew2" autocomplete="new-password">
-        <button class="btn main full" id="savePw" type="button" style="margin-top:14px">비밀번호 바꾸기</button></section>
+        <div class="btns"><button class="btn main" id="savePw" type="button">비밀번호 바꾸기</button><button class="btn" id="showPw" type="button">비밀번호 보기</button></div></section>
       <section class="card"><h2>글쓰기 설정</h2>
         <label class="f" for="tone">말투</label><input type="text" id="tone" value="${esc(s.ai.tone)}">
         <label class="f" for="keywords">꼭 넣을 키워드 (쉼표로)</label><input type="text" id="keywords" value="${esc(s.ai.keywords)}">
@@ -291,6 +291,7 @@
     $("#showKey").onclick = (e) => { const k = $("#key"), on = k.type === "password"; k.type = on ? "text" : "password"; e.target.textContent = on ? "키 숨기기" : "키 보기"; };
     $("#saveKey").onclick = (e) => busy(e.target, "잠그는 중…", async () => { await api("key", { body: { key: $("#key").value.trim() } }); $("#key").value = ""; toast("AI 키를 등록했습니다. 연결 테스트를 눌러 보세요."); settings(); });
     $("#test").onclick = (e) => busy(e.target, "확인 중…", async () => { $("#testRes").textContent = ""; const r = await api("test", { body: {} }); $("#testRes").textContent = r.message; });
+    $("#showPw").onclick = (e) => { const on = $("#pwCur").type === "password"; ["#pwCur", "#pwNew", "#pwNew2"].forEach((id) => { $(id).type = on ? "text" : "password"; }); e.target.textContent = on ? "비밀번호 숨기기" : "비밀번호 보기"; };
     $("#savePw").onclick = (e) => busy(e.target, "바꾸는 중…", async () => {
       if ($("#pwNew").value !== $("#pwNew2").value) throw new Error("새 비밀번호 두 칸이 서로 다릅니다.");
       await api("password", { body: { current: $("#pwCur").value, next: $("#pwNew").value } });

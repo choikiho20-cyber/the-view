@@ -9,13 +9,16 @@ main{width:min(380px,100%)}h1{font-family:"Noto Serif KR",serif;font-weight:400;
 p{color:var(--ink2);font-size:15px;line-height:1.7}.l{font-size:12px;letter-spacing:.3em;color:var(--rose)}
 label{display:block;margin:28px 0 6px;font-size:13px;color:var(--ink2)}input{width:100%;min-height:54px;padding:0 14px;font:inherit;font-size:17px;border:1px solid #cfc6bb;background:#fff;border-radius:4px}
 button{width:100%;min-height:56px;margin-top:14px;border:0;border-radius:4px;background:var(--ink);color:var(--ivory);font:inherit;font-size:16px;letter-spacing:.08em}
-.err{color:#A23B3B;margin-top:12px;min-height:1.5em}</style></head>
+.err{color:#A23B3B;margin-top:12px;min-height:1.5em}
+.sv{display:block;width:auto;min-height:44px;margin:4px 0 0 auto;padding:0 4px;background:none;color:var(--ink2);font-size:14px;letter-spacing:0;text-decoration:underline}</style></head>
 <body><main><p class="l">The뷰 STUDIO</p><h1>사장님 작업실</h1><p>비밀번호를 넣어 주세요. 이 기기에서는 30일 동안 다시 묻지 않습니다.</p>
 <form id="f"><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required autofocus>
+<button type="button" class="sv" id="sv" aria-controls="pw">비밀번호 보기</button>
 <button>들어가기</button><p class="err" id="e" role="alert"></p></form></main>
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const el=document.getElementById('e');el.textContent='';
 try{const r=await fetch('/api/studio/login',{method:'POST',headers:{'content-type':'application/json','x-studio':'1'},body:JSON.stringify({password:document.getElementById('pw').value})});
-const j=await r.json();if(r.ok){location.reload();return}el.textContent=j.error||'들어가지 못했습니다.'}catch(_){el.textContent='인터넷 연결을 확인해 주세요.'}}</script></body></html>`;
+const j=await r.json();if(r.ok){location.reload();return}el.textContent=j.error||'들어가지 못했습니다.'}catch(_){el.textContent='인터넷 연결을 확인해 주세요.'}}
+document.getElementById('sv').onclick=e=>{const p=document.getElementById('pw'),on=p.type==='password';p.type=on?'text':'password';e.target.textContent=on?'비밀번호 숨기기':'비밀번호 보기';p.focus()}</script></body></html>`;
 
 export async function onRequest({ request, env, next }) {
   if (!(await isAuthed(request, env))) {
