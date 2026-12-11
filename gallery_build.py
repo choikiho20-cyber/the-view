@@ -40,8 +40,10 @@ def _web(src, out, cache):
     return stem, tuple(json.loads(meta.read_text(encoding="utf-8")))
 
 
-def render(ROOT, DIST, cfg, base, name, prep):
-    """→ (본문 HTML, ImageGallery JSON-LD, 사진 수, 묶음 이름들). config 에 gallery 가 없으면 None."""
+def render(ROOT, DIST, cfg, base, name, prep, only=None, path="gallery.html", share=None):
+    """→ (본문 HTML, ImageGallery JSON-LD, 사진 수, 묶음 이름들, 첫 사진 경로). config 에 gallery 가 없으면 None.
+    only="더뷰동" 이면 그 동 사진만 — 손님께 보내는 동별 페이지(링크를 열면 영화처럼 여는 첫 장면이 붙는다).
+    share={"더뷰동": 주소, ...} 이면 제목 아래 「사진 보내기」 단추(폰은 공유 창, PC는 링크 복사)."""
     gc = cfg.get("gallery")
     if not gc:
         return None
@@ -64,15 +66,15 @@ def render(ROOT, DIST, cfg, base, name, prep):
                 groups.append(g)
             stem, size = _web(f, out, cache)
             g["items"].append((f"images/g/{stem}", size))
-    groups = [g for g in groups if g["items"]]
+    groups = [g for g in groups if g["items"] and (not only or g["building"] == only)]
     if not groups:
         return None
 
-    title = lambda g: f'{g["building"]} · {g["label"]}' if g["building"] else g["label"]
+    title = lambda g: g["label"] if only else (f'{g["building"]} · {g["label"]}' if g["building"] else g["label"])
     # 위쪽 고르는 띠: 동이 있으면 동 이름 뒤에 그 동의 묶음들
     chips, last = "", None
     for i, g in enumerate(groups):
-        if g["building"] and g["building"] != last:
+        if g["building"] and g["building"] != last and not only:
             chips += f'<b>{escape(g["building"])}</b>'
         last = g["building"]
         chips += f'<a href="#g{i + 1}">{escape(g["label"])}</a>'
@@ -92,7 +94,19 @@ def render(ROOT, DIST, cfg, base, name, prep):
         secs += (f'<section class="gal-sec" id="g{i + 1}"><div class="wrap"><div class="gal-head"><h2>{escape(title(g))} <small>{len(g["items"])}장</small></h2>{lead}</div>'
                  f'<div class="gal">{btns}</div></div></section>')
 
-    body = (f'<div class="wrap phead"><h1>{escape(gc["title"])}</h1><p class="lead">{escape(gc["lead"])}</p></div>'
+    first, (fw, fh) = groups[0]["items"][0]
+    send = "".join(f'<button type="button" class="btn btn-line share" data-share="{escape(u)}" data-title="{escape(f"{name} {d} 사진")}">'
+                   f'{escape(d) + " " if not only else ""}사진 보내기</button>'
+                   for d, u in (share or {}).items() if not only or d == only)
+    send = f'<div class="sends">{send}</div>' if send else ""
+    if only:
+        h1, lead = f"{only} 사진 {n}장", f"{name} {only}의 공간을 사진으로 먼저 둘러보세요. 사진을 누르면 크게 보이고, 옆으로 넘기면 다음 사진입니다."
+        # 링크를 열면: 검은 화면 위아래 띠 사이로 첫 사진이 천천히 밝아지고 이름이 떠오른 뒤 걷힌다(누르면 바로 넘어감, CSS만으로 끝남)
+        cine = (f'<div class="cine" aria-hidden="true"><img src="{base}/{first}-800.webp" srcset="{base}/{first}-800.webp 800w, {base}/{first}.webp 1600w" sizes="100vw" width="{fw}" height="{fh}" alt="" fetchpriority="high">'
+                f'<p><small>{escape(name)}</small><b>{escape(only)}</b><span>사진 {n}장</span></p></div>')
+    else:
+        h1, lead, cine = gc["title"], gc["lead"], ""
+    body = (f'{cine}<div class="wrap phead"><h1>{escape(h1)}</h1><p class="lead">{escape(lead)}</p>{send}</div>'
             f'<nav class="chips" aria-label="사진 묶음"><div class="wrap">{chips}</div></nav>{secs}')
-    ld = {"@context": "https://schema.org", "@type": "ImageGallery", "name": f"{name} 사진첩", "url": f"{base}/gallery.html", "image": objs[:200]}
-    return body, ld, n, [title(g) for g in groups]
+    ld = {"@context": "https://schema.org", "@type": "ImageGallery", "name": f"{name} {only + ' ' if only else ''}사진첩", "url": f"{base}/{path}", "image": objs[:200]}
+    return body, ld, n, [title(g) for g in groups], first

@@ -26,6 +26,21 @@
     }, 6200);
   });
 
+  // 사진 보내기: 폰은 공유 창(카톡·문자 등), 공유 창이 없는 PC는 링크 복사
+  document.querySelectorAll('[data-share]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var u = b.dataset.share, t = b.dataset.title, label = b.textContent;
+      if (navigator.share) { navigator.share({ title: t, text: t, url: u }).catch(function () {}); return; }
+      (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
+        b.textContent = '링크를 복사했어요'; b.classList.add('done');
+        setTimeout(function () { b.textContent = label; b.classList.remove('done'); }, 2200);
+      }, function () { prompt('이 링크를 복사해 보내세요', u); });
+    });
+  });
+  // 동별 사진 페이지의 첫 장면: 누르면 바로 넘어감(안 눌러도 CSS로 4초 뒤 사라짐)
+  var cine = document.querySelector('.cine');
+  if (cine) cine.addEventListener('click', function () { cine.classList.add('gone'); });
+
   var sheet = document.querySelector('.sheet');
   document.querySelectorAll('[data-menu]').forEach(function (b) {
     b.addEventListener('click', function () { if (sheet.open) sheet.close(); else sheet.show(); document.body.style.overflow = sheet.open ? 'hidden' : ''; });
@@ -76,6 +91,7 @@
     var show = function (i) {
       at = (i + all.length) % all.length;
       var b = all[at]; img.src = b.dataset.full; img.alt = b.querySelector('img').alt;
+      img.classList.remove('go'); void img.offsetWidth; img.classList.add('go'); // 펼쳐지는 효과를 넘길 때마다 다시
       if (cnt) cnt.textContent = (at + 1) + ' / ' + all.length;
     };
     all.forEach(function (b, i) { b.addEventListener('click', function () { show(i); lb.showModal(); }); });

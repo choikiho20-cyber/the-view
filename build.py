@@ -114,7 +114,10 @@ mark = (ROOT / "static" / "favicon.svg").read_text(encoding="utf-8").strip().rep
 
 TOPICS = cfg.get("topics", [])  # 주제별 페이지(유리온실·정원·바비큐) — 검색어 하나에 주소 하나
 import gallery_build  # 사진첩 — 손님께 링크 하나로 보내는 페이지(묶음·사진이 있을 때만 메뉴에 「사진」)
-gal = gallery_build.render(ROOT, DIST, cfg, base, name, prep)
+DONG_GAL = {"더뷰동": "house-photos.html", "힐뷰동": "hillview-photos.html"}  # 손님께 보내는 동별 사진 페이지(메뉴·사이트맵 밖)
+_share = {d: f"{base}/{p}" for d, p in DONG_GAL.items()}
+dong_gal = {d: gallery_build.render(ROOT, DIST, cfg, base, name, prep, only=d, path=p, share=_share) for d, p in DONG_GAL.items()}
+gal = gallery_build.render(ROOT, DIST, cfg, base, name, prep, share={d: u for d, u in _share.items() if dong_gal[d]})
 LB = ('<dialog class="lb" aria-label="사진 크게 보기"><button type="button" class="x" aria-label="닫기">×</button>'
       '<button type="button" class="prev" aria-label="이전 사진">‹</button><img src="" alt=""><button type="button" class="next" aria-label="다음 사진">›</button><p class="cnt"></p></dialog>')
 MENU = [("house.html", "더뷰동"), ("hillview.html", "힐뷰동")] +([("gallery.html", "사진")] if gal else []) + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("blog.html", "소식")]
@@ -163,7 +166,7 @@ TV_NOTE = {"guide.html": "이 요금과 규칙은 더뷰동 것입니다.", "gat
 TV_PAGES = {"house.html", "gathering.html", "pet.html", "guide.html"} | {f"{t['slug']}.html" for t in TOPICS}
 
 
-def page(path, title, description, body, lds, og_title=None, extra="", preload="", current=None):
+def page(path, title, description, body, lds, og_title=None, extra="", preload="", current=None, og=None):
     if path in TV_PAGES:  # 더뷰동만의 페이지 — 제목 위에 동 표시, 힐뷰동으로 가는 길
         note = TV_NOTE.get(path, "더뷰동 안내입니다.")
         body = body.replace('<div class="wrap phead">', f'<div class="wrap phead"><p class="dong-note"><b>더뷰동</b> {note} <a href="{base}/hillview.html">힐뷰동 안내</a></p>', 1)
@@ -171,7 +174,7 @@ def page(path, title, description, body, lds, og_title=None, extra="", preload="
     v = dict(
         robots='<meta name="robots" content="noindex">' if noindex else "",
         title=escape(title), description=escape(description), url=f"{base}/{path}" if path != "index.html" else f"{base}/",
-        name=escape(name), og_title=escape(og_title or title), og_image=og_image, base=base,
+        name=escape(name), og_title=escape(og_title or title), og_image=og or og_image, base=base,
         verify="".join(f'<meta name="{k}" content="{cfg[c]}">' for k, c in (("google-site-verification", "google_verify"), ("naver-site-verification", "naver_verify"), ("msvalidate.01", "bing_verify")) if cfg.get(c)),
         css_v=css_v, js_v=js_v, preload=preload, ld=ld(*lds),
         ga4=(f'<script async src="https://www.googletagmanager.com/gtag/js?id={cfg["ga4"]}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag("js",new Date());gtag("config","{cfg["ga4"]}");</script>') if cfg["ga4"] else "",
@@ -387,10 +390,8 @@ page("house.html", f"더뷰동 | {name}", f"{name} 더뷰동의 벽돌집 거실
 hv_rooms, hv_gallery = rooms_block(HV["rooms"], "힐뷰동")
 hv_dl = lambda rows: '<dl class="rules">' + "".join(f"<div><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>" for k, v in rows) + "</dl>"
 hv_gal_link = ""
-if gal:  # 사진첩의 힐뷰동 첫 묶음으로 (사진첩은 Cloudflare 빌드에만 있음)
-    _gi = next(i for i, x in enumerate(cfg["gallery"]["groups"]) if x["building"] == "힐뷰동") + 1
-    _gn = sum(1 for p in (ROOT / "gallery" / "힐뷰동").rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
-    hv_gal_link = f'<a class="btn btn-line" href="{base}/gallery.html#g{_gi}">힐뷰동 사진 {_gn}장 보기</a>'
+if dong_gal["힐뷰동"]:  # 힐뷰동 사진만 있는 페이지로 (사진첩은 Cloudflare 빌드에만 있음)
+    hv_gal_link = f'<a class="btn btn-line" href="{base}/{DONG_GAL["힐뷰동"]}">힐뷰동 사진 {dong_gal["힐뷰동"][2]}장 보기</a>'
 hv_body = (f'<div class="page"><div class="wrap phead"><p class="dong-note"><b>힐뷰동</b> 더뷰동과 따로 예약하는 다른 건물입니다. <a href="{base}/house.html">더뷰동 안내</a></p>'
            f'<h1>{escape(HV["title"])}</h1><p class="lead">{escape(HV["lead"])}</p>'
            f'<div class="maps"><a class="btn btn-fill" href="#book">힐뷰동 빈 날짜 보기</a>{hv_gal_link}</div></div>'
@@ -415,12 +416,27 @@ page("hillview.html", f"힐뷰동 | {name}", HV["description"], hv_body,
 
 # ── 사진첩 ───────────────────────────────────────────────────────────────
 if gal:
-    gbody, gld, gcount, glabels = gal
+    gbody, gld, gcount, glabels, _ = gal
     page("gallery.html", f"사진 | {name}", f"{name} 사진 {gcount}장. {', '.join(glabels)}. 둘러보시고 마음에 드는 날짜를 확인해 보세요.",
          f'<div class="page">{gbody}<section id="book"><div class="wrap"><div class="head rv"><h2>마음에 드셨다면 빈 날짜를 확인해 보세요</h2>'
          f'<p class="lead">동마다 하루 한 팀만 받고, 예약도 동마다 따로입니다. 주말과 연휴는 일찍 찹니다.</p></div>'
          f'<div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form()}</div></div></div></section></div>',
          [gld, crumbs("gallery.html", "사진")], extra=LB, current="gallery.html")
+
+# ── 동별 사진 페이지(손님께 보내는 링크) — 카톡 미리보기 사진도 그 동 첫 사진으로 ──────────────
+for d, path in DONG_GAL.items():
+    if not dong_gal[d]:
+        continue
+    dbody, dld, dn, _, first = dong_gal[d]
+    dog = Image.open(DIST / f"{first}.webp").convert("RGB")
+    dw, dh = dog.size
+    ch_ = min(dh, int(dw * 630 / 1200))
+    dog.crop((0, (dh - ch_) // 2, dw, (dh - ch_) // 2 + ch_)).resize((1200, 630)).save(DIST / f"og-{path[:-5]}.jpg", quality=85)
+    page(path, f"{d} 사진 {dn}장 | {name}", f"{name} {d} 사진 {dn}장. 청풍호 앞 독채의 공간을 사진으로 먼저 둘러보세요.",
+         f'<div class="page">{dbody}<section id="book"><div class="wrap"><div class="head rv"><h2>마음에 드셨다면 {d} 빈 날짜를 확인해 보세요</h2>'
+         f'<p class="lead">하루 한 팀만 받습니다. 주말과 연휴는 일찍 찹니다.</p></div>'
+         f'<div class="book" style="border:1px solid var(--line)"><div class="wrap">{book_form(d)}</div></div></div></section></div>',
+         [dld, crumbs(path, f"{d} 사진")], og_title=f"{name} {d} 사진 {dn}장", extra=LB, current="gallery.html", og=f"{base}/og-{path[:-5]}.jpg")
 
 # ── 주제별 페이지: 유리온실·정원·바비큐 (config topics) ─────────────────────
 for tp in TOPICS:

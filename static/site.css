@@ -408,3 +408,32 @@ dialog.lb .cnt{position:fixed;left:0;right:0;bottom:16px;text-align:center;color
   .cmp thead{display:none}.cmp tr{display:block;border-bottom:1px solid var(--line);padding:12px 0}
   .cmp th[scope=row],.cmp td{display:block;width:auto;border:0;padding:3px 0}
   .cmp td::before{content:attr(data-dong);display:inline-block;min-width:4.2em;margin-right:8px;color:var(--brick);font-weight:600;font-size:13px}}
+
+/* 사진 보내기 단추 — 폰은 공유 창, PC는 링크 복사 */
+.sends{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.share.done{background:var(--ink);color:var(--bg)}
+
+/* 동별 사진 페이지를 열면: 검은 화면 위아래 띠 사이로 첫 사진이 밝아지고 이름이 떠오른 뒤 띠가 걷히며 사라진다(약 4초, 누르면 바로) */
+.cine{position:fixed;inset:0;z-index:70;background:#0d1214;overflow:hidden;cursor:pointer;animation:cineOut .9s ease 3.5s forwards}
+.cine img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.14);filter:brightness(.5);animation:cineImg 3.8s var(--ease) .2s forwards}
+.cine::before,.cine::after{content:"";position:absolute;left:0;right:0;height:13vh;background:#0d1214;z-index:2;animation:cineBar 1.3s cubic-bezier(.7,0,.2,1) 2.8s forwards}
+.cine::before{top:0;transform-origin:top}
+.cine::after{bottom:0;transform-origin:bottom}
+.cine p{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;text-shadow:0 2px 30px rgba(0,0,0,.45)}
+.cine small{font-size:13px;letter-spacing:.5em;opacity:0;animation:cineTxt 1.4s ease .8s forwards}
+.cine b{font-family:var(--serif);font-weight:400;font-size:clamp(40px,7vw,88px);letter-spacing:.35em;margin:14px 0 10px;opacity:0;animation:cineTitle 2s var(--ease) 1s forwards}
+.cine span{font-size:14px;letter-spacing:.2em;opacity:0;animation:cineTxt 1.4s ease 1.6s forwards}
+.cine.gone{animation:cineOut .4s ease forwards}
+@keyframes cineImg{to{opacity:1;transform:scale(1);filter:brightness(.82)}}
+@keyframes cineTitle{from{letter-spacing:.9em;opacity:0;filter:blur(10px)}to{letter-spacing:.35em;opacity:1;filter:none}}
+@keyframes cineTxt{to{opacity:.85}}
+@keyframes cineBar{to{transform:scaleY(0)}}
+@keyframes cineOut{to{opacity:0;visibility:hidden}}
+
+/* 사진 크게 보기: 열 때·넘길 때마다 흐릿하게 작게 → 또렷하게 펼쳐짐 */
+dialog.lb[open]::backdrop{animation:lbFade .5s ease}
+dialog.lb img.go{animation:lbIn .8s var(--ease)}
+@keyframes lbIn{from{opacity:0;transform:scale(.9);filter:blur(10px) brightness(.6)}to{opacity:1;transform:none;filter:none}}
+@keyframes lbFade{from{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){.cine{display:none}}
