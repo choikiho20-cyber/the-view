@@ -172,7 +172,7 @@ def page(path, title, description, body, lds, og_title=None, extra="", preload="
         robots='<meta name="robots" content="noindex">' if noindex else "",
         title=escape(title), description=escape(description), url=f"{base}/{path}" if path != "index.html" else f"{base}/",
         name=escape(name), og_title=escape(og_title or title), og_image=og_image, base=base,
-        verify="".join(f'<meta name="{k}" content="{cfg[c]}">' for k, c in (("google-site-verification", "google_verify"), ("naver-site-verification", "naver_verify")) if cfg[c]),
+        verify="".join(f'<meta name="{k}" content="{cfg[c]}">' for k, c in (("google-site-verification", "google_verify"), ("naver-site-verification", "naver_verify"), ("msvalidate.01", "bing_verify")) if cfg.get(c)),
         css_v=css_v, js_v=js_v, preload=preload, ld=ld(*lds),
         ga4=(f'<script async src="https://www.googletagmanager.com/gtag/js?id={cfg["ga4"]}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag("js",new Date());gtag("config","{cfg["ga4"]}");</script>') if cfg["ga4"] else "",
         mark=mark, menu=menu, ico_menu=ico_menu, ico_x=ico_x, ico_pin=ico_pin, snd=snd_btn,
