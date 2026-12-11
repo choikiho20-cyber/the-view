@@ -22,7 +22,7 @@
   "statement": "더뷰동은 집에서 자고, 온실에서 먹습니다. 벽돌집 한 채와 유리온실 한 채, 그 사이 300평 정원에 100여 종의 꽃. 정면은 청풍호, 뒤는 금수산입니다.",
   "declare_sub": "더뷰동은 하루 한 가족만 받습니다. 기준 6명, 최대 10명. 침실 3개, 침대 6개, 욕실 2개.",
   "description": "제천 청풍호 앞 독채 펜션 The뷰. 더뷰동은 벽돌집과 유리온실 '가든치유', 300평 꽃 정원에 최대 10명, 힐뷰동은 이벤트룸이 있는 독채에 최대 15명. 동마다 한 팀만, 예약은 따로. 바비큐와 불멍, 반려견 동반, 칠순·생일 모임.",
-  "domain": "",
+  "domain": "https://theviewpension.co.kr",
   "preview_url": "https://choikiho20-cyber.github.io/the-view",
   "repo": "choikiho20-cyber/the-view",
   "branch": "main",
