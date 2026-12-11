@@ -91,7 +91,7 @@ section+section{border-top:1px solid var(--line)}
 
 /* 예약 띠 */
 .book{background:var(--bg2);margin-top:clamp(36px,5vw,64px)}
-.book form{display:grid;grid-template-columns:1.2fr .8fr .8fr auto;gap:0;align-items:end}
+.book form{display:grid;grid-template-columns:1.2fr .8fr .8fr auto auto;gap:0;align-items:end}
 .book label{display:block;padding:22px 20px 20px;border-right:1px solid var(--line);font-size:13px;color:var(--mute)}
 .book label span{display:block;margin-bottom:6px}
 .book input,.book select{width:100%;border:0;background:none;font:inherit;font-size:17px;color:var(--ink);padding:4px 0;border-bottom:1px solid var(--ink)}
