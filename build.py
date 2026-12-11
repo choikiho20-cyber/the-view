@@ -271,11 +271,21 @@ def post_card(x):
 
 # ── 첫 화면 ───────────────────────────────────────────────────────────────
 hero, hero_m = cfg["images"]["hero"], cfg["images"]["hero_m"]
-hw, hh = prep(hero)
-mw, mh = prep(hero_m)
-hero_pic = (f'<picture><source media="(max-width: 719px)" srcset="{base}/images/{hero_m}-800.webp 800w, {base}/images/{hero_m}.webp 1600w" sizes="100vw">'
-            f'<img src="{base}/images/{hero}-800.webp" srcset="{base}/images/{hero}-800.webp 800w, {base}/images/{hero}.webp 1600w" sizes="100vw" '
-            f'width="{hw}" height="{hh}" alt="{escape(cfg["hero_alt"])}" fetchpriority="high" decoding="async"></picture>')
+
+
+def hero_picture(stem, stem_m, alt, load):
+    w, h = prep(stem)
+    prep(stem_m)
+    return (f'<picture><source media="(max-width: 719px)" srcset="{base}/images/{stem_m}-800.webp 800w, {base}/images/{stem_m}.webp 1600w" sizes="100vw">'
+            f'<img src="{base}/images/{stem}-800.webp" srcset="{base}/images/{stem}-800.webp 800w, {base}/images/{stem}.webp 1600w" sizes="100vw" '
+            f'width="{w}" height="{h}" alt="{escape(alt)}" {load} decoding="async"></picture>')
+
+
+# 첫 장은 그대로 보이고(작업실에서 바꾸는 칸), 나머지는 <template>에 두었다가 페이지가 다 뜬 뒤 site.js가 붙여 넘긴다
+hero_pic = hero_picture(hero, hero_m, cfg["hero_alt"], 'fetchpriority="high"')
+if cfg["images"].get("hero_slides"):
+    hero_pic += ('<template class="slides">'
+                 + "".join(hero_picture(s, m, alt, 'loading="lazy"') for s, m, alt in cfg["images"]["hero_slides"]) + '</template>')
 preload = (f'<link rel="preload" as="image" href="{base}/images/{hero}-800.webp" imagesrcset="{base}/images/{hero}-800.webp 800w, {base}/images/{hero}.webp 1600w" imagesizes="100vw" media="(min-width: 720px)">'
            f'<link rel="preload" as="image" href="{base}/images/{hero_m}-800.webp" media="(max-width: 719px)">')
 

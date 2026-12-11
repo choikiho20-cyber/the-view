@@ -8,6 +8,24 @@
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .12 });
   document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
 
+  // 첫 화면 사진 넘기기: 첫 장은 HTML 그대로, 나머지는 페이지가 다 뜬 뒤 붙여 5초 머물고 1.2초 겹쳐 넘김.
+  // 움직임 줄이기 설정이면 첫 장만. 손가락·마우스를 누르고 있거나 다른 탭을 보는 동안은 멈춤.
+  var tpl = hero && hero.querySelector('template.slides');
+  if (tpl && !matchMedia('(prefers-reduced-motion: reduce)').matches) addEventListener('load', function () {
+    var pics = [hero.querySelector('picture')], cur = 0, hold = false;
+    [].slice.call(tpl.content.cloneNode(true).children).forEach(function (p) { p.classList.add('off'); hero.insertBefore(p, tpl); pics.push(p); });
+    hero.addEventListener('pointerdown', function () { hold = true; });
+    addEventListener('pointerup', function () { hold = false; });
+    setInterval(function () {
+      var n = (cur + 1) % pics.length, a = pics[cur], b = pics[n];
+      if (hold || document.hidden || !b.querySelector('img').complete) return; // 아직 못 받은 사진은 다음 차례에
+      b.classList.remove('off');
+      if (n > cur) setTimeout(function () { a.classList.add('off'); }, 1300); // 위에 겹쳐 나타난 뒤 아래 장 숨김
+      else a.classList.add('off'); // 마지막→첫 장: 위 장이 사라지며 아래 첫 장이 드러남
+      cur = n;
+    }, 6200);
+  });
+
   var sheet = document.querySelector('.sheet');
   document.querySelectorAll('[data-menu]').forEach(function (b) {
     b.addEventListener('click', function () { if (sheet.open) sheet.close(); else sheet.show(); document.body.style.overflow = sheet.open ? 'hidden' : ''; });
