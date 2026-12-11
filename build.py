@@ -135,7 +135,7 @@ if phone:
     sheet_call = f'<a class="call" href="tel:{tel}">전화 {escape(phone)}</a>'
     foot_contact = f'<a href="tel:{tel}">{escape(phone)}</a>'
     bar = f'<a href="tel:{tel}">{ico_call}전화</a><a href="{sms_href}">{ico_sms}문자</a>'
-    contact_btn = f'<a class="btn btn-line" href="tel:{tel}">전화 {escape(phone)}</a>'
+    contact_btn = f'<a class="btn btn-line" href="tel:{tel}">전화 예약 상담</a>'
 else:
     # 동마다 예약처가 다르다 — 더뷰동(에어비앤비·야놀자·여기어때) / 힐뷰동(에어비앤비)
     sheet_call = "".join(f'<a class="call" href="{escape(bk[0]["url"])}" target="_blank" rel="noopener">{d} 예약 ({escape(bk[0]["name"])})</a>' for d, bk in DONGS if bk)
@@ -204,7 +204,8 @@ def book_form(dong=None):
             f'<label><span>입실 날짜</span><input type="date" name="date" min="{today.isoformat()}"></label>'
             f'<label><span>몇 박</span><select name="nights"><option>1</option><option>2</option><option>3</option></select></label>'
             f'<label><span>인원</span><select name="people">{opts}</select></label>'
-            f'<button class="btn btn-fill" type="submit">{ico_sms}문자로 빈 날짜 묻기</button></form>')
+            f'<button class="btn btn-fill" type="submit">{ico_sms}문자로 빈 날짜 묻기</button>'
+            f'<a class="btn btn-line" href="tel:{tel}">{ico_call}전화 예약 상담 {escape(phone)}</a></form>')
 
 
 def faq_html(items):
