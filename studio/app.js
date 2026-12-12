@@ -357,7 +357,7 @@
         <label class="f">요금 아래 안내</label><textarea data-k="rate_note" style="min-height:70px">${esc(c.rate_note)}</textarea>
         <h2 style="margin-top:18px">추가 요금</h2>${pairRows("extras", "예: 바비큐", "예: 4인 기준 30,000원")}</section>
       <section class="card"><h2>사진첩에 사진 더 넣기</h2><p class="small muted">넣은 사진은 그 묶음 맨 앞에 붙습니다. 더뷰동 사진은 더뷰동 묶음에, 힐뷰동 사진은 힐뷰동 묶음에만 넣어 주세요(다른 동 건물이 보이는 사진은 빼기). 원래 있던 사진을 빼고 싶으면 제작사에 말씀해 주세요.</p>
-        ${c.gallery.map((g, i) => `<div class="item"><b>${esc(gName(g))}</b>${photoStrip(i)}</div>`).join("")}</section>
+        ${c.gallery.map((g, i) => `<div class="item"><b>${esc(gName(g))}</b>${(SITE.gallery_counts || [])[i] ? ` <small class="muted">이미 ${SITE.gallery_counts[i]}장 있음</small>` : ""}${photoStrip(i)}</div>`).join("")}</section>
       <section class="card"><h2>자주 묻는 질문</h2>${pairRows("faq", "질문", "답 (첫 문장에 바로 답을)", true)}</section>
       <section class="card"><h2>이용 규칙</h2>${pairRows("rules", "예: 흡연", "내용", true)}</section>
       <section class="card"><h2>저장 전 확인</h2><div id="diff" class="small muted">아직 바꾼 것이 없습니다.</div>

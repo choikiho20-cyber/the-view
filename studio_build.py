@@ -29,6 +29,14 @@ def _won(s):
     return m.group(0).replace(" ", "") if m else ("무료" if "무료" in (s or "") else "")
 
 
+def _gallery_counts(root, cfg):
+    lock = root / "gallery.lock.json"
+    if not lock.exists() or not cfg.get("gallery"):
+        return []
+    n = {(b, l): len(stems) for b, l, stems in json.loads(lock.read_text(encoding="utf-8"))}
+    return [n.get((g.get("building", ""), g["label"]), 0) for g in cfg["gallery"]["groups"]]
+
+
 def build(root, dist, cfg, base, todo_list, menu_pages):
     a, cap, name, phone = cfg["address"], cfg["capacity"], cfg["name"], cfg["phone"]
     addr = f"{a['region']} {a['city']} {a['street']}"
@@ -65,6 +73,8 @@ def build(root, dist, cfg, base, todo_list, menu_pages):
         "pages": [{"label": label, "url": f"{base}/{f}"} for f, label in menu_pages],
         "channels": chans,
         "event_types": EVENT_TYPES,
+        # 사진첩 묶음마다 제작사가 넣어 둔(gallery/ 폴더) 사진 수 — 편집기는 사장님이 넣는 사진만 보여 주므로 「이미 N장」으로 안심시킨다
+        "gallery_counts": _gallery_counts(root, cfg),
     }
     admin = ("admin.html",) if (dist / "admin.html").exists() else ()  # 관리 화면이 있으면 사이트 CSP 에서 빼고 관리 전용 CSP 를 준다
     shutil.copytree(root / "studio", dist / "studio")
