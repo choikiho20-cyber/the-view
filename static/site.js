@@ -30,11 +30,15 @@
   document.querySelectorAll('[data-share]').forEach(function (b) {
     b.addEventListener('click', function () {
       var u = b.dataset.share, t = b.dataset.title, label = b.textContent;
-      if (navigator.share) { navigator.share({ title: t, text: t, url: u }).catch(function () {}); return; }
-      (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
-        b.textContent = '링크를 복사했어요'; b.classList.add('done');
-        setTimeout(function () { b.textContent = label; b.classList.remove('done'); }, 2200);
-      }, function () { prompt('이 링크를 복사해 보내세요', u); });
+      var copy = function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
+          b.textContent = '링크를 복사했어요 · 카톡에 붙여넣기'; b.classList.add('done');
+          setTimeout(function () { b.textContent = label; b.classList.remove('done'); }, 2600);
+        }, function () { prompt('이 링크를 복사해 보내세요', u); });
+      };
+      // 공유 창은 손가락 화면(폰·태블릿)에서만. PC 공유 창은 Windows가 「연결된 기기」로 엉뚱하게 처리해 아무것도 안 뜨는 일이 있어 복사로
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: t, text: t, url: u }).catch(function (e) { if (e.name !== 'AbortError') copy(); });
+      else copy();
     });
   });
   // 동별 사진 페이지의 첫 장면: 누르면 바로 넘어감(안 눌러도 CSS로 4초 뒤 사라짐)
