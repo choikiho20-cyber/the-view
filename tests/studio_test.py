@@ -73,6 +73,48 @@ s, _ = call(f"customers/{kid}/withdraw", {})
 s, allc = call("customers")
 ok("수신 거부하면 목록에서 사라짐", all(c["name"] != "김시험" for c in allc))
 
+print("[홈페이지 수정 — 가짜 GitHub]")
+import base64 as _b64
+def mock_cfg():  # 가짜 GitHub 에 실제로 저장된 설정 전체(작업실이 못 보여 주는 칸까지)
+    r = json.loads(urllib.request.urlopen("http://127.0.0.1:8899/repos/x/y/contents/site.config.json?ref=main").read())
+    return json.loads(_b64.b64decode(r["content"]).decode("utf-8"))
+before = mock_cfg()
+s, site = call("site")
+cfg = site["config"]
+ok("연결됨 + 고칠 수 있는 값만 내려옴", site["connected"] and not {"domain", "google_verify", "naver_verify", "bing_verify", "geo", "hillview", "ga4"} & set(cfg), sorted(cfg))
+cfg["notice_on"] = True; cfg["notice"] = "12월 24~25일 예약 마감"; cfg["tagline"] = "호수 앞|한 팀의 집"
+cfg["rates"][0][1] = "450,000원"; cfg["faq"].append(["불꽃놀이 되나요?", "안 됩니다."]); cfg["channels"][2]["url"] = "https://instagram.com/test"
+s, r = call("site", {"sha": site["sha"], "config": cfg, "summary": "시험"})
+ok("저장", s == 200, r)
+after = mock_cfg()
+ok("값이 바뀜", after["notice"] == "12월 24~25일 예약 마감" and after["rates"][0][1] == "450,000원" and after["faq"][-1][0] == "불꽃놀이 되나요?" and after["tagline"] == "호수 앞|한 팀의 집")
+ok("도메인 · 검색 등록 · AI 설정은 그대로", all(after[k] == before[k] for k in ("domain", "google_verify", "naver_verify", "bing_verify", "geo", "hillview")))
+s, r = call("site", {"sha": site["sha"], "config": cfg})
+ok("옛 sha로 저장하면 충돌 안내", s == 400 and "먼저 저장" in r.get("error", ""), r)
+s, site2 = call("site")
+for bad, why in [({"booking": [{"name": "에어비앤비", "url": "javascript:alert(1)"}]}, "https"), ({"channels": [{"name": "에어비앤비", "url": "javascript:alert(1)"}]}, "https"),
+                 ({"rates": "아무거나"}, "모양"), ({"faq": [["질문만"]]}, "모양"), ({"phone": "전화 주세요"}, "전화"), ({"checkin": "3시"}, "15:00"),
+                 ({"tagline": ""}, "비워"), ({"images": {"hero": "../../etc"}}, "모양"), ({"gallery": [{"photos": ["a b"]}]}, "모양")]:
+    s, r = call("site", {"sha": site2["sha"], "config": bad})
+    ok(f"이상한 값 거부 — {list(bad)[0]}", s == 400 and why in r.get("error", ""), r.get("error"))
+s, r = call("site/photo", {"data": "AAAA"})
+ok("JPG 가 아니면 사진 거부", s == 400, r)
+s, ph = call("site/photo", {"data": "/9j/4AAQSkZJRgABAQ=="})
+ok("사진 올리기 → 이름", s == 200 and re.match(r"^u\d{8}-[a-z0-9]+$", ph["name"]), ph)
+c2 = site2["config"]; c2["images"]["hero"] = ph["name"]; c2["gallery"][0]["photos"] = [ph["name"]]
+s, r = call("site", {"sha": site2["sha"], "config": c2, "summary": "사진"})
+after = mock_cfg()
+ok("첫 화면 · 사진첩 사진 저장(폰 사진 · 묶음 이름은 그대로)", s == 200 and after["images"]["hero"] == ph["name"] and after["images"]["hero_m"] == before["images"]["hero_m"]
+   and after["gallery"]["groups"][0]["photos"] == [ph["name"]] and after["gallery"]["groups"][0]["label"] == before["gallery"]["groups"][0]["label"], r)
+s, h = call("site/history")
+ok("기록 3개 이상", len(h) >= 3, [x["message"] for x in h])
+s, r = call("site/revert", {"sha": h[-1]["sha"]})
+after = mock_cfg()
+ok("되돌리기 → 공지 · 요금 · 사진 원래대로", s == 200 and after["notice"] == before["notice"] and after["rates"] == before["rates"] and after["images"] == before["images"], r)
+ok("되돌려도 도메인 · 검색 등록 값은 그대로", all(after[k] == before[k] for k in ("domain", "google_verify", "naver_verify", "bing_verify")))
+s, r = call("site/revert", {"sha": "../../x"})
+ok("되돌릴 지점이 이상하면 거부", s == 400)
+
 print("[비밀번호 바꾸기]")
 import os, subprocess
 s, r = call("home"); ok("처음엔 비밀번호 단계 미완료", r["steps"]["pw"] is False)

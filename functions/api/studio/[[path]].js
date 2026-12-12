@@ -478,6 +478,44 @@ export async function onRequest(ctx) {
     return json({ id, url: `${site.base || ""}/posts/${id}.html` });
   }
 
+  // ── 홈페이지 수정 (site.config.json 의 「값」만 — 모양은 템플릿이 지킴. 저장하면 GitHub Actions 가 지어 1~2분 뒤 반영) ──
+  const branch = env.GITHUB_BRANCH || "main";
+  if (route("GET", "site")) {
+    if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ connected: false });
+    const f = await gh(env, `contents/site.config.json?ref=${branch}`);
+    return json({ connected: true, sha: f.sha, config: pick(JSON.parse(unb64(f.content))) });
+  }
+  if (route("POST", "site")) {
+    const b = await body(request);
+    const f = await gh(env, `contents/site.config.json?ref=${branch}`);
+    if (b.sha && b.sha !== f.sha) throw new Friendly("다른 곳에서 먼저 저장했습니다. 화면을 새로 고친 뒤 다시 저장해 주세요.");
+    const merged = mergeEditable(JSON.parse(unb64(f.content)), b.config || {});
+    await gh(env, "contents/site.config.json", { method: "PUT", body: JSON.stringify({
+      message: "사장님 수정: " + (str(b.summary, 80) || "홈페이지 값"), content: b64(JSON.stringify(merged, null, 2) + "\n"), sha: f.sha, branch }) });
+    return json({ ok: true });
+  }
+  if (route("POST", "site/photo")) {  // 브라우저가 1600px JPG로 줄여 보낸 사진 — JPG 머리(FFD8FF)가 아니면 받지 않는다
+    const b = await body(request);
+    if (!B64.test(b.data || "") || !b.data.startsWith("/9j/") || b.data.length > 4_000_000) return fail("사진이 너무 크거나 읽을 수 없습니다.");
+    const name = `u${today.replace(/-/g, "")}-${Date.now().toString(36)}`;
+    await gh(env, `contents/images/${name}.jpg`, { method: "PUT", body: JSON.stringify({ message: "사장님 사진 추가: " + name, content: b.data, branch }) });
+    return json({ name });
+  }
+  if (route("GET", "site/history")) {
+    const list = await gh(env, `commits?path=site.config.json&sha=${branch}&per_page=15`);
+    return json(list.map((c) => ({ sha: c.sha, message: c.commit.message.split("\n")[0], date: c.commit.author.date })));
+  }
+  if (route("POST", "site/revert")) {  // 되돌리기: 그때의 「고칠 수 있는 값」만 지금 설정에 다시 얹는다(도메인 · 검색 등록 값 같은 나머지는 지금 그대로)
+    const sha = str((await body(request)).sha, 40);
+    if (!/^[0-9a-f]{40}$/.test(sha)) return fail("되돌릴 지점을 다시 골라 주세요.");
+    const old = await gh(env, `contents/site.config.json?ref=${sha}`);
+    const cur = await gh(env, `contents/site.config.json?ref=${branch}`);
+    const merged = mergeEditable(JSON.parse(unb64(cur.content)), pick(JSON.parse(unb64(old.content))));
+    await gh(env, "contents/site.config.json", { method: "PUT", body: JSON.stringify({
+      message: `사장님 되돌리기: ${sha.slice(0, 7)} 시점으로`, content: b64(JSON.stringify(merged, null, 2) + "\n"), sha: cur.sha, branch }) });
+    return json({ ok: true });
+  }
+
   return fail("없는 기능입니다.", 404);
 }
 
@@ -512,4 +550,52 @@ function similarity(ref, draft) {
 function template(site, c) {
   const what = c.event_type.includes("돌") ? "아기 생일" : "기념일";
   return `안녕하세요, ${site.name || "저희 펜션"}입니다. 작년 이맘때 ${c.name}님과 ${c.event_type} 시간을 저희 집에서 함께했어요. 곧 ${what}이 다가와서 안부 전합니다. 올해도 계획이 있으시면 편하게 말씀 주세요.` + (site.booking_url ? `\n예약 · 문의: ${site.booking_url}` : "");
+}
+
+// ── 홈페이지 수정: 사장님이 고칠 수 있는 값만 (구조 · 저장소 · 도메인 · 검색 등록 값은 못 건드림) ──
+const TEXT = { notice: 200, tagline: 60, hero_sub: 200, phone: 20, sms: 20, sms_body: 200, checkin: 5, checkout: 5, rate_note: 300 };
+const PAIRS = { rates: 12, extras: 12, faq: 30, rules: 20 };  // [제목, 내용] 줄 목록 — 최대 줄 수
+const PHOTO = /^[A-Za-z0-9_-]{1,60}$/;  // images/ 안의 사진 이름(확장자 없이)
+function pick(cfg) {
+  const o = { notice_on: !!cfg.notice_on, booking: (cfg.booking || []).map((b) => ({ name: b.name, url: b.url || "" })), channels: cfg.channels || [],
+    images: { hero: cfg.images.hero, hero_m: cfg.images.hero_m },
+    gallery: ((cfg.gallery || {}).groups || []).map((g) => ({ label: g.label, building: g.building || "", photos: g.photos || [] })) };
+  for (const k of [...Object.keys(TEXT), ...Object.keys(PAIRS)]) o[k] = cfg[k] ?? (k in PAIRS ? [] : "");
+  return o;
+}
+function mergeEditable(cur, inc) {
+  const out = { ...cur }, bad = (what) => new Friendly(`「${what}」 값 모양이 맞지 않아 저장하지 않았습니다.`);
+  const https = (u) => {  // 홈페이지 링크로 나가는 주소 — https 만(javascript: 같은 것이 버튼에 들어가지 않게)
+    u = str(u, 300);
+    if (u && !/^https:\/\/[^\s"'<>]+$/.test(u)) throw new Friendly(`주소는 https:// 로 시작하는 것만 넣을 수 있습니다: ${u.slice(0, 40)}`);
+    return u;
+  };
+  const photo = (n) => { if (!PHOTO.test(String(n))) throw bad("사진"); return String(n); };
+  for (const [k, n] of Object.entries(TEXT)) {
+    if (!(k in inc)) continue;
+    if (typeof inc[k] !== "string") throw bad(k);
+    out[k] = str(inc[k], n);
+  }
+  for (const [k, n] of Object.entries(PAIRS)) {
+    if (!(k in inc)) continue;
+    const v = inc[k];
+    if (!Array.isArray(v) || v.length > n || v.some((r) => !Array.isArray(r) || r.length !== 2 || r.some((x) => typeof x !== "string"))) throw bad(k);
+    out[k] = v.map(([a, b]) => [str(a, 100), str(b, 1000)]).filter(([a, b]) => a || b);
+  }
+  if (!/^[\d-]{9,14}$/.test(out.phone)) throw new Friendly("대표 전화는 010-1234-5678 처럼 숫자와 - 로 적어 주세요.");
+  if (out.sms && !/^[\d-]{9,14}$/.test(out.sms)) throw new Friendly("문자 받을 번호는 010-1234-5678 처럼 적어 주세요.");  // 비우면 대표 전화로(build.py)
+  if (!/^\d{2}:\d{2}$/.test(out.checkin) || !/^\d{2}:\d{2}$/.test(out.checkout)) throw new Friendly("입실 · 퇴실 시간은 15:00 처럼 적어 주세요.");
+  if (!out.tagline) throw new Friendly("첫 화면 큰 제목은 비워 둘 수 없습니다.");
+  if ("notice_on" in inc) out.notice_on = !!inc.notice_on;
+  if (Array.isArray(inc.booking)) out.booking = (cur.booking || []).map((c) => ({ ...c, url: https((inc.booking.find((x) => x && x.name === c.name) || c).url) }));  // 예약처(에어비앤비·야놀자·여기어때) 주소만, 이름·순서는 그대로
+  if (Array.isArray(inc.channels)) out.channels = (cur.channels || []).map((c) => ({ ...c, url: https((inc.channels.find((x) => x && x.name === c.name) || c).url) }));
+  if (inc.images) out.images = { ...cur.images, hero: photo(inc.images.hero ?? cur.images.hero), hero_m: photo(inc.images.hero_m ?? cur.images.hero_m) };
+  if (Array.isArray(inc.gallery) && cur.gallery) {  // 묶음 이름 · 순서는 그대로, 사장님이 넣은 사진 목록만
+    out.gallery = { ...cur.gallery, groups: cur.gallery.groups.map((g, i) => {
+      const v = (inc.gallery[i] || {}).photos ?? g.photos ?? [];
+      if (!Array.isArray(v) || v.length > 60) throw bad("사진첩");
+      return { ...g, photos: v.map(photo) };
+    }) };
+  }
+  return out;
 }

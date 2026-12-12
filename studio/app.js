@@ -53,7 +53,7 @@
       <h2 style="margin:22px 0 8px;font-size:17px">만들기 <small class="muted" style="font-size:13px">AI 키 없이</small></h2>${window.MAKE.grid()}
       <h2 style="margin:22px 0 8px;font-size:17px">AI 도구 <small class="muted" style="font-size:13px">AI 키를 넣으면</small></h2>${toolGrid()}
       <h2 style="margin:22px 0 8px;font-size:17px">내 가게 관리 <small class="muted" style="font-size:13px">눌러서 로그인</small></h2>${window.MAKE.manage()}
-      <div class="grid" style="margin-top:10px"><a class="tile wide" href="#site"><h3>홈페이지</h3><p>관리 화면 안내 · 비어 있는 칸</p></a>
+      <div class="grid" style="margin-top:10px"><a class="tile wide" href="#site"><h3>홈페이지 수정</h3><p>공지 · 첫 화면 · 요금 · 사진 · 자주 묻는 질문 · 이용 규칙</p></a>
       <a class="tile" href="#settings"><h3>설정</h3><p>가게 정보 · 말투 · AI 키</p></a><a class="tile" href="#help"><h3>사용법</h3><p>처음 쓰는 법 · 일주일 루틴</p></a></div>`;
   }
   const TOOLS = [["platform", "01", "플랫폼 정보", "네이버·카카오·구글·당근·인스타 소개글 9종"], ["blog", "02", "블로그 따라쓰기", "잘 쓴 글의 구조만 빌려 초안"],
@@ -268,7 +268,7 @@
     app.innerHTML = `<h1>설정</h1>${window.MAKE.help("settings")}
       <section class="card"><h2>가게 정보</h2><p class="small muted">홈페이지와 같은 값입니다. AI가 이 정보만 보고 글을 씁니다. 빈 칸은 AI가 지어내지 않고 [확인]으로 남깁니다.</p>
         ${s.shop.map(([k, v]) => `<div class="item head"><span class="muted small">${esc(k)}</span><span>${v ? esc(v) : `<span class="warn small">비어 있음</span>`}</span></div>`).join("")}
-        <div class="btns"><a class="btn" href="#site">홈페이지 칸 보기</a><button class="btn main" id="infoOk" type="button">확인했어요</button></div></section>
+        <div class="btns"><a class="btn" href="#site">홈페이지 수정에서 바꾸기</a><button class="btn main" id="infoOk" type="button">확인했어요</button></div></section>
       <section class="card"><h2>AI 키 · 구글 API 키 ${s.hasKey ? `<span class="small ok">등록됨</span>` : `<span class="small warn">없음</span>`}</h2>
         <p class="small muted">사장님 구글 계정의 제미나이 키입니다. 사용료는 사장님 구글 계정에서 나가고, 키는 이 작업실 서버에만 잠가 둡니다(화면에 다시 보이지 않음).</p>
         <ol class="small muted" style="margin:10px 0 0 1.2em"><li>aistudio.google.com 에 사장님 구글 계정으로 들어갑니다.</li><li>「Get API key」 › 「Create API key」를 누르고 키를 복사합니다.</li><li>아래 칸에 붙여넣고 「등록」을 누릅니다.</li></ol>
@@ -301,14 +301,126 @@
     });
   }
 
-  // ── 홈페이지 (공지 · 요금 · 사진 · 소식은 사장님 관리 화면에서 바꾼다) ─────────
+  // ── 홈페이지 수정 (값만 · 저장하면 1~2분 뒤 반영) — 고운떡 작업실 편집기를 펜션 칸에 맞춤(12/8) ─────────
+  let CFG = null, SHA = "", ORIG = "", TODO = [];
+  const localPrev = {};  // 방금 올린 사진은 홈페이지에 아직 없으니 이 기기 미리보기로
+  const imgSrc = (n) => localPrev[n] || `/images/${n}-400.webp`;
+  const todoCard = (list) => `<section class="card"><h2>지금 비어 있는 칸</h2>${list.length ? `<ul class="small" style="margin:6px 0 0 1.2em">${list.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">없습니다.</p>`}</section>`;
+  async function shrink(file) {  // 폰 사진 → 가로 1600 이하 JPG (위치 정보 같은 사진 속 기록은 이때 빠진다)
+    const bmp = await createImageBitmap(file);
+    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+    const data = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(blob); });
+    return { data, url: URL.createObjectURL(blob) };
+  }
   async function site() {
-    const h = await api("home"), s = SITE;
-    app.innerHTML = `<h1>홈페이지 수정</h1>${window.MAKE.help("site")}<section class="card"><h2>공지 · 요금 · 사진 고치기</h2>
-      <p class="muted">홈페이지 내용은 사장님 관리 화면에서 바꿉니다. 소식 글은 「AI 도구 › 소식 글」에서 바로 올릴 수도 있습니다.</p>
-      ${s.admin_url ? `<div class="btns"><a class="btn main" href="${esc(s.admin_url)}" target="_blank" rel="noopener">관리 화면 열기</a></div>`
-        : `<p class="small muted">관리 화면은 정식 도메인을 연결할 때 열립니다. 열리면 이 자리에 버튼이 생깁니다.</p>`}</section>
-      <section class="card"><h2>지금 비어 있는 칸</h2>${h.todoList.length ? `<ul class="small" style="margin:6px 0 0 1.2em">${h.todoList.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">없습니다.</p>`}</section>`;
+    const [s, h] = await Promise.all([api("site"), api("home")]);
+    if (!s.connected) {
+      app.innerHTML = `<h1>홈페이지 수정</h1><section class="card"><h2>연결 준비 중</h2><p class="muted">홈페이지 저장소가 아직 이 작업실에 연결되지 않았습니다. 연결되면 여기서 공지 · 첫 화면 · 요금 · 사진 · 자주 묻는 질문 · 이용 규칙을 직접 바꿀 수 있습니다.</p></section>${todoCard(h.todoList)}`;
+      return;
+    }
+    CFG = s.config; SHA = s.sha; ORIG = JSON.stringify(CFG); TODO = h.todoList;
+    renderSite();
+  }
+  // [제목, 내용] 줄 목록(요금 · 추가 요금 · 질문 · 규칙) — big 이면 내용 칸을 넓게
+  const pairRows = (k, a, b, big) => `${CFG[k].map((r, i) => `<div class="item">${big
+      ? `<input type="text" data-p="${k}.${i}.0" value="${esc(r[0])}" placeholder="${a}"><textarea data-p="${k}.${i}.1" style="margin-top:6px;min-height:70px" placeholder="${b}">${esc(r[1])}</textarea>`
+      : `<div class="row"><input type="text" data-p="${k}.${i}.0" value="${esc(r[0])}" placeholder="${a}"><input type="text" data-p="${k}.${i}.1" value="${esc(r[1])}" placeholder="${b}"></div>`}
+    <button class="btn sm" type="button" data-pdel="${k}.${i}" style="margin-top:6px">이 줄 빼기</button></div>`).join("")}
+    <button class="btn sm" type="button" data-padd="${k}">+ 줄 추가</button>`;
+  const photoStrip = (gi) => `<div class="photos" data-g="${gi}">${CFG.gallery[gi].photos.map((n, i) => `<figure><img src="${esc(imgSrc(n))}" alt="">
+    <div class="ctl"><button type="button" data-mv="-1" data-i="${i}" aria-label="앞으로">‹</button><button type="button" data-rm="${i}" aria-label="빼기">✕</button><button type="button" data-mv="1" data-i="${i}" aria-label="뒤로">›</button></div></figure>`).join("")}
+    <label class="add">+ 사진<input type="file" accept="image/*" hidden data-up="${gi}"></label></div>`;
+  const heroSlot = (k, label) => `<div><label class="f">${label}</label><div class="photos"><figure><img src="${esc(imgSrc(CFG.images[k]))}" alt=""></figure>
+    <label class="add">바꾸기<input type="file" accept="image/*" hidden data-hero="${k}"></label></div></div>`;
+  function renderSite() {
+    const c = CFG, gName = (g) => (g.building ? g.building + " · " : "") + g.label;
+    app.innerHTML = `<h1>홈페이지 수정</h1><p class="lead">고치고 맨 아래 「저장」을 누르면 1~2분 뒤 홈페이지에 반영됩니다. 잘못 바꿨으면 「되돌리기」로 전으로 돌아갈 수 있습니다.</p>${window.MAKE.help("site")}
+      ${todoCard(TODO)}
+      <section class="card"><h2>공지 한 줄</h2><label class="check"><input type="checkbox" data-k="notice_on" ${c.notice_on ? "checked" : ""}> 홈페이지 맨 위에 보이기</label>
+        <input type="text" data-k="notice" value="${esc(c.notice)}" placeholder="예: 12월 24~25일은 예약이 마감되었습니다"></section>
+      <section class="card"><h2>첫 화면</h2><label class="f">큰 제목 (줄바꿈은 엔터)</label><textarea data-k="tagline" style="min-height:80px">${esc(c.tagline.split("|").join("\n"))}</textarea>
+        <label class="f">한 줄 소개 (비우면 대지 · 집 크기 · 인원으로 자동)</label><input type="text" data-k="hero_sub" value="${esc(c.hero_sub)}">
+        <div class="row" style="align-items:flex-start;margin-top:6px">${heroSlot("hero", "컴퓨터 화면 사진 (가로)")}${heroSlot("hero_m", "폰 화면 사진 (세로)")}</div>
+        <p class="small muted">첫 화면은 사진 5장이 차례로 넘어갑니다. 여기서 바꾸면 첫 장만 바뀌고, 나머지 넉 장은 제작사에 말씀해 주세요.</p></section>
+      <section class="card"><h2>연락처 · 입퇴실</h2><p class="small muted">네이버 플레이스 · 카카오맵 · 구글과 글자 하나까지 같게 적어 주세요.</p>
+        <label class="f">대표 전화</label><input type="tel" data-k="phone" value="${esc(c.phone)}">
+        <label class="f">문자 받을 번호 (비우면 대표 전화로)</label><input type="tel" data-k="sms" value="${esc(c.sms)}">
+        <label class="f">문자 버튼을 누르면 미리 써지는 말</label><input type="text" data-k="sms_body" value="${esc(c.sms_body)}">
+        <div class="row"><div><label class="f">입실</label><input type="text" data-k="checkin" value="${esc(c.checkin)}" placeholder="15:00"></div><div><label class="f">퇴실</label><input type="text" data-k="checkout" value="${esc(c.checkout)}" placeholder="11:00"></div></div></section>
+      <section class="card"><h2>예약처 · 채널 주소</h2><p class="small muted">더뷰동 예약처(에어비앤비 · 야놀자 · 여기어때) 주소입니다. 비우면 그 단추가 홈페이지에서 빠집니다. 힐뷰동 에어비앤비 주소는 제작사에 말씀해 주세요.</p>
+        ${c.booking.map((x) => `<label class="f">${esc(x.name)} 예약</label><input type="url" data-bk="${esc(x.name)}" value="${esc(x.url)}" placeholder="https://">`).join("")}
+        ${c.channels.map((x) => `<label class="f">${esc(x.name)}</label><input type="url" data-ch="${esc(x.name)}" value="${esc(x.url)}" placeholder="https://">`).join("")}</section>
+      <section class="card"><h2>요금</h2><p class="small muted">값을 비워 두면 홈페이지에 「문의」로 나옵니다.</p>${pairRows("rates", "예: 주중 (일~목)", "예: 450,000원")}
+        <label class="f">요금 아래 안내</label><textarea data-k="rate_note" style="min-height:70px">${esc(c.rate_note)}</textarea>
+        <h2 style="margin-top:18px">추가 요금</h2>${pairRows("extras", "예: 바비큐", "예: 4인 기준 30,000원")}</section>
+      <section class="card"><h2>사진첩에 사진 더 넣기</h2><p class="small muted">넣은 사진은 그 묶음 맨 앞에 붙습니다. 더뷰동 사진은 더뷰동 묶음에, 힐뷰동 사진은 힐뷰동 묶음에만 넣어 주세요(다른 동 건물이 보이는 사진은 빼기). 원래 있던 사진을 빼고 싶으면 제작사에 말씀해 주세요.</p>
+        ${c.gallery.map((g, i) => `<div class="item"><b>${esc(gName(g))}</b>${photoStrip(i)}</div>`).join("")}</section>
+      <section class="card"><h2>자주 묻는 질문</h2>${pairRows("faq", "질문", "답 (첫 문장에 바로 답을)", true)}</section>
+      <section class="card"><h2>이용 규칙</h2>${pairRows("rules", "예: 흡연", "내용", true)}</section>
+      <section class="card"><h2>저장 전 확인</h2><div id="diff" class="small muted">아직 바꾼 것이 없습니다.</div>
+        <button class="btn main full" id="saveSite" type="button" style="margin-top:12px">저장</button></section>
+      <details class="hist" id="histBox"><summary>되돌리기 (이전 저장 기록)</summary><div id="hist" class="card small muted">불러오는 중…</div></details>`;
+    bindSite();
+  }
+  const LABEL = { notice: "공지", notice_on: "공지 보이기", tagline: "첫 화면 제목", hero_sub: "첫 화면 소개", images: "첫 화면 사진", phone: "전화", sms: "문자 번호", sms_body: "문자 문구",
+    checkin: "입실", checkout: "퇴실", booking: "예약처 주소", channels: "채널 주소", rates: "요금", rate_note: "요금 안내", extras: "추가 요금", gallery: "사진첩", faq: "자주 묻는 질문", rules: "이용 규칙" };
+  function changed() { const o = JSON.parse(ORIG); return Object.keys(LABEL).filter((k) => JSON.stringify(o[k]) !== JSON.stringify(CFG[k])); }
+  function showDiff() { const ks = changed(); $("#diff").textContent = ks.length ? "바뀌는 것: " + ks.map((k) => LABEL[k]).join(" · ") : "아직 바꾼 것이 없습니다."; }
+  function bindSite() {
+    const c = CFG;
+    app.oninput = app.onchange = (e) => {
+      const t = e.target, d = t.dataset;
+      if (d.k) c[d.k] = t.type === "checkbox" ? t.checked : d.k === "tagline" ? t.value.split("\n").map((x) => x.trim()).filter(Boolean).join("|") : t.value;
+      if (d.ch) c.channels.find((x) => x.name === d.ch).url = t.value.trim();
+      if (d.bk) c.booking.find((x) => x.name === d.bk).url = t.value.trim();
+      if (d.p) { const [k, i, j] = d.p.split("."); c[k][+i][+j] = t.value; }
+      if (e.type === "change" && t.files && t.files[0] && (d.up || d.hero)) upload(t, d);  // input · change 둘 다 오므로 한 번만
+      showDiff();
+    };
+    app.onclick = async (e) => {
+      const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+      const rerender = () => { renderSite(); showDiff(); };
+      if (d.pdel) { const [k, i] = d.pdel.split("."); c[k].splice(+i, 1); rerender(); }
+      if (d.padd) { c[d.padd].push(["", ""]); rerender(); }
+      if (d.rm || d.mv) {
+        const list = c.gallery[+b.closest(".photos").dataset.g].photos;
+        if (d.rm) list.splice(+d.rm, 1);
+        else { const i = +d.i, j = i + +d.mv; if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]; }
+        rerender();
+      }
+      if (b.id === "saveSite") save(b);
+      if (d.revert && confirm("이 시점의 값으로 되돌릴까요? 지금 값도 기록에 남아 다시 돌아올 수 있습니다.")) {
+        await busy(b, "되돌리는 중…", () => api("site/revert", { body: { sha: d.revert } })); toast("되돌렸습니다. 1~2분 뒤 홈페이지에 반영됩니다."); site();
+      }
+    };
+    $("#histBox").ontoggle = async (e) => {
+      if (!e.target.open) return;
+      try {
+        const h = await api("site/history");
+        $("#hist").innerHTML = h.map((x) => `<div class="item head"><span>${esc(x.date.slice(0, 16).replace("T", " "))} · ${esc(x.message)}</span><button class="btn sm" type="button" data-revert="${esc(x.sha)}">이때로 되돌리기</button></div>`).join("") || "기록이 없습니다.";
+      } catch (err) { $("#hist").textContent = err.message; }
+    };
+  }
+  async function upload(input, d) {
+    const f = input.files[0]; input.value = "";
+    try {
+      toast("사진을 줄여서 올리는 중…");
+      const { data, url } = await shrink(f);
+      const r = await api("site/photo", { body: { data } });
+      localPrev[r.name] = url;
+      if (d.hero) CFG.images[d.hero] = r.name; else CFG.gallery[+d.up].photos.unshift(r.name);
+      renderSite(); showDiff(); toast("사진을 올렸습니다. 「저장」을 눌러야 홈페이지에 나옵니다.");
+    } catch (e) { toast(e.message); }
+  }
+  async function save(btn) {
+    const ks = changed();
+    if (!ks.length) return toast("바꾼 것이 없습니다.");
+    if (!confirm("이렇게 저장할까요?\n" + ks.map((k) => "· " + LABEL[k]).join("\n"))) return;
+    await busy(btn, "저장 중…", () => api("site", { body: { sha: SHA, config: CFG, summary: ks.map((k) => LABEL[k]).join("·") } }));
+    toast("저장했습니다. 1~2분 뒤 홈페이지에 반영됩니다."); site();
   }
 
   // ── 사용법 ──────────────────────────────────────────
@@ -318,7 +430,7 @@
       <h2>2. 처음 한 번</h2><ul><li>설정 › 가게 정보 확인 → AI 키 등록 → AI 연결 테스트(「연결 성공」) → 플랫폼 정보에서 소개글 만들기.</li></ul>
       <h2>3. 도구는 「초안」입니다</h2><ul><li>AI가 만든 글은 꼭 읽고 사장님 말투로 다듬어서 직접 올리세요.</li><li>[확인]이라고 나온 곳은 정보가 비어 있다는 뜻입니다. 지어내지 말고 채워 주세요.</li><li>복사 버튼 → 각 플랫폼에 붙여넣기 → 「썼어요」 체크.</li></ul>
       <h2>4. 기념일 안부</h2><ul><li>체크아웃 때 동의를 받은 손님만 넣습니다. 30일 전에 홈에 뜹니다.</li><li>문구 만들기 → 복사 → 카톡 · 문자로 직접 보내기 → 「보냈어요」.</li><li>그만 받고 싶다는 손님은 「수신 거부」. 이름 · 연락처가 지워집니다.</li></ul>
-      <h2>5. 홈페이지</h2><ul><li>공지 · 요금 · 사진 · 소식은 사장님 관리 화면에서 바꿉니다. 「홈페이지」 칸에서 열 수 있습니다.</li><li>소식 글은 「AI 도구 › 소식 글」에서 바로 올릴 수도 있습니다.</li></ul>
+      <h2>5. 홈페이지 수정</h2><ul><li>공지 · 첫 화면 · 요금 · 사진 · 자주 묻는 질문 · 이용 규칙을 바꾸고 「저장」. 1~2분 뒤 반영됩니다.</li><li>잘못 바꿨으면 맨 아래 「되돌리기」.</li><li>소식 글은 「AI 도구 › 소식 글」에서 올립니다.</li></ul>
       <h2>일주일 루틴</h2><div class="week">${[["월", "플레이스 소식 1개 · 기념일 확인"], ["화", "숙소 촬영(날씨 좋은 날)"], ["수", "콘티 → 편집 → 예약 업로드"], ["목", "리뷰 답글 몰아서"], ["금", "주말 예약 현황 확인"], ["토", "퇴실 손님께 후기 부탁"], ["일", "다음 주 예약 확인"]].map(([d, t]) => `<div><b>${d}</b>${t}</div>`).join("")}</div>
       <h2>안 될 때</h2><ul><li>「AI 키를 확인해 주세요」: 설정에서 키를 다시 넣으세요.</li><li>「사용량이 잠시 초과」: 1~2분 뒤 다시 누르세요.</li><li>비밀번호를 잊으셨을 때: 제작사(소통마케팅센터)에 말씀하시면 처음 비밀번호로 되돌려 드립니다. 들어오신 뒤 설정에서 다시 바꾸세요.</li><li>그래도 안 되면 제작사(소통마케팅센터)로 연락 주세요.</li></ul></div>`;
   }

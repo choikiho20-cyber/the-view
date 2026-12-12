@@ -1,5 +1,6 @@
-# push 때마다(사장님 관리 화면 저장·글해줌 새 글 포함) build.py를 돌려 dist를 GitHub Pages에 올린다.
-# 저장소 Settings › Pages › Source 를 "GitHub Actions" 로 한 번 바꿔야 한다.
+# push 때마다(작업실 「홈페이지 수정」·「소식 글 올리기」·글해줌 새 글 포함) build.py 로 dist 를 짓고 Cloudflare Pages(theviewpension.co.kr)에 올린다.
+# 올리려면 저장소 secret CLOUDFLARE_API_TOKEN(Cloudflare Pages 편집 권한, 이 계정 하나) 이 있어야 한다 — 없으면 짓기까지만 하고 올리기는 건너뛴다.
+# (12/12까지는 GitHub Pages(github.io) 로만 올렸는데, 실제 사이트는 Cloudflare 라 작업실에서 저장한 값이 실사이트에 안 갔다 — 파노라마뷰 12/8과 같은 고침.)
 name: build
 on:
   push:
@@ -7,14 +8,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: true
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,15 +24,8 @@ jobs:
           python-version: "3.12"
       - run: pip install pillow
       - run: python -X utf8 build.py
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
-    steps:
-      - id: d
-        uses: actions/deploy-pages@v4
+        env:
+          STUDIO: "1"
+          BASE: https://theviewpension.co.kr
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@4 pages deploy dist --project-name=the-view --branch=production --commit-dirty=true

@@ -49,9 +49,17 @@ def render(ROOT, DIST, cfg, base, name, prep, only=None, path="gallery.html", sh
         return None
     groups = [{"label": g["label"], "building": g.get("building", ""), "text": g.get("text", ""),
                "items": [(f"images/{s}", prep(s)) for s in g.get("photos", [])]} for g in gc["groups"]]
-    src_root = ROOT / "gallery"
+    src_root, lock = ROOT / "gallery", ROOT / "gallery.lock.json"
+    cache, out = ROOT / "_gallery_cache", DIST / "images" / "g"
+
+    def group(building, label):
+        g = next((x for x in groups if x["label"] == label and x["building"] == building), None)
+        if g is None:
+            g = {"label": label, "building": building, "text": "", "items": []}
+            groups.append(g)
+        return g
+
     if src_root.exists():
-        cache, out = ROOT / "_gallery_cache", DIST / "images" / "g"
         cache.mkdir(exist_ok=True)
         out.mkdir(parents=True, exist_ok=True)
         for f in sorted(p for p in src_root.rglob("*") if p.suffix.lower() in EXT):
@@ -60,12 +68,20 @@ def render(ROOT, DIST, cfg, base, name, prep, only=None, path="gallery.html", sh
                 print(f"  사진첩: 묶음 폴더 밖이라 건너뜀 — {f.name}")
                 continue
             building, label = (parts[0], parts[1]) if len(parts) > 1 else ("", parts[0])
-            g = next((x for x in groups if x["label"] == label and x["building"] == building), None)
-            if g is None:
-                g = {"label": label, "building": building, "text": "", "items": []}
-                groups.append(g)
             stem, size = _web(f, out, cache)
-            g["items"].append((f"images/g/{stem}", size))
+            group(building, label)["items"].append((f"images/g/{stem}", size))
+        # 원본 폴더가 없는 곳(GitHub Actions — 작업실 저장 뒤 자동 배포)에서도 같은 사진첩을 짓도록 폴더 사진 목록을 남긴다.
+        # 줄인 webp(_gallery_cache, 위치 정보 없음)는 저장소에 올리고, 원본(gallery/)은 계속 올리지 않는다. (파노라마뷰 12/8과 같음)
+        lock.write_text(json.dumps([[g["building"], g["label"], [p[9:] for p, _ in g["items"] if p.startswith("images/g/")]]
+                                    for g in groups if any(p.startswith("images/g/") for p, _ in g["items"])], ensure_ascii=False) + "\n", encoding="utf-8")
+    elif lock.exists():
+        out.mkdir(parents=True, exist_ok=True)
+        for building, label, stems in json.loads(lock.read_text(encoding="utf-8")):
+            for stem in stems:
+                for _, suf in SIZES:
+                    shutil.copy(cache / f"{stem}{suf}.webp", out / f"{stem}{suf}.webp")
+                size = tuple(json.loads((cache / f"{stem}.json").read_text(encoding="utf-8")))
+                group(building, label)["items"].append((f"images/g/{stem}", size))
     groups = [g for g in groups if g["items"] and (not only or g["building"] == only)]
     if not groups:
         return None
