@@ -126,7 +126,7 @@ if g["lat"]:
     route_url = f"https://map.kakao.com/link/to/{quote(name)},{g['lat']},{g['lng']}"
 else:
     route_url = f"https://map.kakao.com/link/search/{quote(addr)}"
-naver_map_url = f"https://map.naver.com/p/search/{quote(addr)}"
+naver_map_url = next((c["url"] for c in cfg["channels"] if c["name"] == "네이버 플레이스" and c["url"]), f"https://map.naver.com/p/search/{quote(addr)}")
 filled = [c for c in cfg["channels"] if c["url"]]
 css_v = hashlib.md5((ROOT / "static" / "site.css").read_bytes()).hexdigest()[:8]
 js_v = hashlib.md5((ROOT / "static" / "site.js").read_bytes()).hexdigest()[:8]
