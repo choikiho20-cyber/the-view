@@ -27,5 +27,6 @@ jobs:
         env:
           STUDIO: "1"
           BASE: https://theviewpension.co.kr
+      - run: python -X utf8 clean_urls.py dist https://theviewpension.co.kr   # .html 떼기 — 빠지면 사이트맵·canonical 이 308 주소가 된다(12/14 실사이트에서 발견)
       - if: env.CLOUDFLARE_API_TOKEN != ''
         run: npx --yes wrangler@4 pages deploy dist --project-name=the-view --branch=production --commit-dirty=true

@@ -520,10 +520,11 @@ page("around.html", f"오시는 길과 제천 안내 | {name}", f"{name} 오시�
 # ── 블로그: posts.json → blog.html, posts/N.html (글해줌이 가장 큰 번호 글을 견본으로 복제) ──
 for x in posts:
     title, content, date = x["title"], x.get("content") or "", str(x.get("date") or today)[:10]
-    desc = plain(x.get("summary") or content, 150)
+    desc = plain(x.get("summary") or "", 150)
+    desc = desc if len(desc) >= 40 else plain(content, 150)  # 글해줌 요약은 첫 문단이라 한 줄로 짧을 수 있다
     url = f"{base}/posts/{x['id']}.html"
     m = re.search(r'<img[^>]+src="([^"]+)"', content)
-    image = (base + "/" + m.group(1)[3:]) if m and m.group(1).startswith("../") else (m.group(1) if m else og_image)
+    image = (base + "/" + m.group(1).lstrip("./")) if m and not m.group(1).startswith("http") else (m.group(1) if m else og_image)  # 글해줌 사진은 /images/posts/… 로 온다
     tags = "".join(f'<span class="blog-tag">#{escape(t)}</span> ' for t in x.get("tags") or [])
     body = (f'<div class="page"><article class="wrap" style="max-width:820px"><header class="phead"><p class="blog-post-meta small"><time datetime="{date}">{date}</time></p>'
             f'<h1>{escape(title)}</h1><p class="blog-card-tags small">{tags}</p></header>'
