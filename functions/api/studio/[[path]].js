@@ -561,8 +561,23 @@ function pick(cfg) {
     images: { hero: cfg.images.hero, hero_m: cfg.images.hero_m },
     gallery: ((cfg.gallery || {}).groups || []).map((g) => ({ label: g.label, building: g.building || "", photos: g.photos || [] })) };
   for (const k of [...Object.keys(TEXT), ...Object.keys(PAIRS)]) o[k] = cfg[k] ?? (k in PAIRS ? [] : "");
+  o.ratings = pickRatings(cfg);
   return o;
 }
+// 에어비앤비 평점: 사장님은 동마다 평점 · 후기 개수 · 기준일만 고친다. 「게스트 선호」 같은 표시 문구는 설명 줄에 그대로 둔다
+const rateView = (score, desc, date) => ({ score: score || "", count: ((desc || "").match(/후기 (\d+)개/) || [])[1] || "", date: date || "" });
+function pickRatings(cfg) {
+  const r = (cfg.ratings || [])[0], h = (cfg.hillview || {}).rating;
+  return { tv: r ? rateView(r[1], r[2], r[4]) : null, hv: h ? rateView(h[0], h[1], h[2]) : null };
+}
+function rateCheck(v) {
+  const score = String(v.score ?? "").trim(), count = String(v.count ?? "").trim(), date = String(v.date ?? "").trim();
+  if (!/^[0-5](\.\d{1,2})?$/.test(score) || Number(score) > 5) throw new Friendly("평점은 4.99 처럼 5점 만점 숫자로 적어 주세요.");
+  if (!/^\d{1,5}$/.test(count)) throw new Friendly("후기 개수는 숫자만 적어 주세요.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > new Date(Date.now() + 864e5).toISOString().slice(0, 10)) throw new Friendly("평점 기준일은 오늘까지의 날짜로 골라 주세요.");
+  return { score, count, date };
+}
+const rateDesc = (old, n) => (/후기 \d+개/.test(old || "") ? old.replace(/후기 \d+개/, `후기 ${n}개`) : [`후기 ${n}개`, old].filter(Boolean).join(" · "));
 function mergeEditable(cur, inc) {
   const out = { ...cur }, bad = (what) => new Friendly(`「${what}」 값 모양이 맞지 않아 저장하지 않았습니다.`);
   const https = (u) => {  // 홈페이지 링크로 나가는 주소 — https 만(javascript: 같은 것이 버튼에 들어가지 않게)
@@ -589,6 +604,17 @@ function mergeEditable(cur, inc) {
   if ("notice_on" in inc) out.notice_on = !!inc.notice_on;
   if (Array.isArray(inc.booking)) out.booking = (cur.booking || []).map((c) => ({ ...c, url: https((inc.booking.find((x) => x && x.name === c.name) || c).url) }));  // 예약처(에어비앤비·야놀자·여기어때) 주소만, 이름·순서는 그대로
   if (Array.isArray(inc.channels)) out.channels = (cur.channels || []).map((c) => ({ ...c, url: https((inc.channels.find((x) => x && x.name === c.name) || c).url) }));
+  if (inc.ratings && typeof inc.ratings === "object") {  // 안 바꾼 동은 손대지 않는다(되돌리기 · 옛 값 보호)
+    const was = pickRatings(cur), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (was.tv && inc.ratings.tv && !same(was.tv, inc.ratings.tv)) {
+      const t = rateCheck(inc.ratings.tv), r = cur.ratings[0];
+      out.ratings = [[r[0], t.score, rateDesc(r[2], t.count), r[3], t.date], ...cur.ratings.slice(1)];
+    }
+    if (was.hv && inc.ratings.hv && !same(was.hv, inc.ratings.hv)) {
+      const h = rateCheck(inc.ratings.hv);
+      out.hillview = { ...cur.hillview, rating: [h.score, rateDesc(cur.hillview.rating[1], h.count), h.date] };
+    }
+  }
   if (inc.images) out.images = { ...cur.images, hero: photo(inc.images.hero ?? cur.images.hero), hero_m: photo(inc.images.hero_m ?? cur.images.hero_m) };
   if (Array.isArray(inc.gallery) && cur.gallery) {  // 묶음 이름 · 순서는 그대로, 사장님이 넣은 사진 목록만
     out.gallery = { ...cur.gallery, groups: cur.gallery.groups.map((g, i) => {

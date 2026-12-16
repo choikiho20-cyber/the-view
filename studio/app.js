@@ -356,6 +356,11 @@
       <section class="card"><h2>요금</h2><p class="small muted">값을 비워 두면 홈페이지에 「문의」로 나옵니다.</p>${pairRows("rates", "예: 주중 (일~목)", "예: 450,000원")}
         <label class="f">요금 아래 안내</label><textarea data-k="rate_note" style="min-height:70px">${esc(c.rate_note)}</textarea>
         <h2 style="margin-top:18px">추가 요금</h2>${pairRows("extras", "예: 바비큐", "예: 4인 기준 30,000원")}</section>
+      ${c.ratings && (c.ratings.tv || c.ratings.hv) ? `<section class="card"><h2>에어비앤비 평점</h2><p class="small muted">에어비앤비 숙소 화면에 보이는 숫자를 그대로 옮겨 적어 주세요. 홈페이지 첫 화면과 「후기」에 기준일과 함께 나옵니다. 평점이 내려갔을 때는 꼭 고쳐 주세요.</p>
+        ${[["tv", "더뷰동"], ["hv", "힐뷰동"]].filter(([k]) => c.ratings[k]).map(([k, n]) => `<div class="item"><b>${n}</b><div class="row">
+          <div><label class="f">평점</label><input type="text" inputmode="decimal" data-rt="${k}.score" value="${esc(c.ratings[k].score)}" placeholder="4.99"></div>
+          <div><label class="f">후기 개수</label><input type="text" inputmode="numeric" data-rt="${k}.count" value="${esc(c.ratings[k].count)}" placeholder="344"></div>
+          <div><label class="f">확인한 날</label><input type="date" data-rt="${k}.date" value="${esc(c.ratings[k].date)}"></div></div></div>`).join("")}</section>` : ""}
       <section class="card"><h2>사진첩에 사진 더 넣기</h2><p class="small muted">넣은 사진은 그 묶음 맨 앞에 붙습니다. 더뷰동 사진은 더뷰동 묶음에, 힐뷰동 사진은 힐뷰동 묶음에만 넣어 주세요(다른 동 건물이 보이는 사진은 빼기). 원래 있던 사진을 빼고 싶으면 제작사에 말씀해 주세요.</p>
         ${c.gallery.map((g, i) => `<div class="item"><b>${esc(gName(g))}</b>${(SITE.gallery_counts || [])[i] ? ` <small class="muted">이미 ${SITE.gallery_counts[i]}장 있음</small>` : ""}${photoStrip(i)}</div>`).join("")}</section>
       <section class="card"><h2>자주 묻는 질문</h2>${pairRows("faq", "질문", "답 (첫 문장에 바로 답을)", true)}</section>
@@ -366,7 +371,7 @@
     bindSite();
   }
   const LABEL = { notice: "공지", notice_on: "공지 보이기", tagline: "첫 화면 제목", hero_sub: "첫 화면 소개", images: "첫 화면 사진", phone: "전화", sms: "문자 번호", sms_body: "문자 문구",
-    checkin: "입실", checkout: "퇴실", booking: "예약처 주소", channels: "채널 주소", rates: "요금", rate_note: "요금 안내", extras: "추가 요금", gallery: "사진첩", faq: "자주 묻는 질문", rules: "이용 규칙" };
+    checkin: "입실", checkout: "퇴실", booking: "예약처 주소", channels: "채널 주소", rates: "요금", rate_note: "요금 안내", extras: "추가 요금", gallery: "사진첩", ratings: "에어비앤비 평점", faq: "자주 묻는 질문", rules: "이용 규칙" };
   function changed() { const o = JSON.parse(ORIG); return Object.keys(LABEL).filter((k) => JSON.stringify(o[k]) !== JSON.stringify(CFG[k])); }
   function showDiff() { const ks = changed(); $("#diff").textContent = ks.length ? "바뀌는 것: " + ks.map((k) => LABEL[k]).join(" · ") : "아직 바꾼 것이 없습니다."; }
   function bindSite() {
@@ -377,6 +382,10 @@
       if (d.ch) c.channels.find((x) => x.name === d.ch).url = t.value.trim();
       if (d.bk) c.booking.find((x) => x.name === d.bk).url = t.value.trim();
       if (d.p) { const [k, i, j] = d.p.split("."); c[k][+i][+j] = t.value; }
+      if (d.rt) {  // 평점 · 개수를 고치면 「확인한 날」을 오늘로(날짜를 깜빡하지 않게)
+        const [k, f] = d.rt.split("."); c.ratings[k][f] = t.value.trim();
+        if (f !== "date") { const td = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), di = app.querySelector(`[data-rt="${k}.date"]`); c.ratings[k].date = td; if (di) di.value = td; }
+      }
       if (e.type === "change" && t.files && t.files[0] && (d.up || d.hero)) upload(t, d);  // input · change 둘 다 오므로 한 번만
       showDiff();
     };
