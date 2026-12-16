@@ -120,10 +120,10 @@ dong_gal = {d: gallery_build.render(ROOT, DIST, cfg, base, name, prep, only=d, p
 gal = gallery_build.render(ROOT, DIST, cfg, base, name, prep, share={d: u for d, u in _share.items() if dong_gal[d]})
 LB = ('<dialog class="lb" aria-label="사진 크게 보기"><button type="button" class="x" aria-label="닫기">×</button>'
       '<button type="button" class="prev" aria-label="이전 사진">‹</button><img src="" alt=""><button type="button" class="next" aria-label="다음 사진">›</button><p class="cnt"></p></dialog>')
-MENU = [("house.html", "더뷰동"), ("hillview.html", "힐뷰동")] +([("gallery.html", "사진")] if gal else []) + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("blog.html", "소식")]
+MENU = [("house.html", "더뷰동"), ("hillview.html", "힐뷰동")] +([("gallery.html", "사진")] if gal else []) + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("review.html", "후기"), ("blog.html", "소식")]
 # 메뉴 사진 칸(넓은 PC): 항목마다 그 페이지 대표 사진. 올린 항목 것만 그때 불러온다(site.js). 없는 파일이면 첫 화면 사진
 _mp = {"index.html": cfg["images"]["hero"], "house.html": cfg["covers"]["house"], "hillview.html": HV["cover"], "gallery.html": "garden-flowers",
-       "gathering.html": cfg["covers"]["gathering"], "pet.html": "lawn-path", "guide.html": "living-view", "around.html": cfg["covers"]["around"], "blog.html": "morning",
+       "gathering.html": cfg["covers"]["gathering"], "pet.html": "lawn-path", "guide.html": "living-view", "around.html": cfg["covers"]["around"], "review.html": cfg["covers"]["gathering_home"], "blog.html": "morning",
        **{f"{t['slug']}.html": t["cover"] for t in TOPICS}}
 def _mpic(p):
     stem = _mp.get(p, "")
@@ -537,6 +537,23 @@ if J.get("ten"):
         {"@type": "ListItem", "position": i, "name": n, "description": d} for i, (n, d, _, _u) in enumerate(J["ten"], 1)]}
 page("around.html", f"오시는 길과 제천 안내 | {name}", f"{name} 오시는 길. {addr}. 차로 3분의 능강계곡, 정방사와 옥순봉 출렁다리, 제천 10경, 음악영화제와 문화유산단지, 약채락 먹을 곳, 제천시 공식 안내.",
      around_body, [around_ld, crumbs("around.html", "오시는 길")], current="around.html")
+
+# ── 후기: 읽기(에어비앤비 평점 — 출처·기준일과 함께, 지어낸 별점 없음) + 남기기(config reviews 의 주소가 있는 곳만 단추) ──
+_rv_btn = {"네이버": ("btn-naver", _ico_naver), "카카오맵": ("btn-kakao", _ico_kakao), "구글": ("btn-google", _ico_google)}
+review_links = "".join(f'<a class="btn {_rv_btn.get(n, ("btn-line", ""))[0]}" href="{escape(u)}" target="_blank" rel="noopener">{_rv_btn.get(n, ("", ""))[1]}{escape(n)}에 후기 쓰기</a>'
+                       for n, u in cfg.get("reviews", []) if u)
+_rv_cards = [("더뷰동", tv_r[1], tv_r[2], tv_r[4], tv_r[3])] + ([("힐뷰동", hv_r[0], hv_r[1], hv_r[2], HV["airbnb"])] if HV.get("airbnb") else [])
+review_body = (f'<div class="page"><div class="wrap phead"><h1>다녀가신 분들의 후기</h1><p class="lead">{name} 후기는 에어비앤비에 가장 많이 쌓여 있습니다. 다녀가셨다면 편한 곳에 한 줄 남겨 주세요. 다음에 오실 가족에게 가장 큰 도움이 됩니다.</p></div>'
+               f'<section class="jsec" style="border-top:0;padding-top:0"><div class="wrap"><div class="head"><h2>후기 읽기</h2><p class="lead">에어비앤비에서 실제로 묵은 손님만 쓸 수 있는 후기입니다.</p></div><div class="revs">'
+               + "".join(f'<article class="rv"><h3>{d} · 에어비앤비</h3><b>{escape(sc)}</b><p>{escape(desc)}</p><small>{escape(dt)} 기준</small>'
+                         f'<a class="link" href="{escape(u)}/reviews" target="_blank" rel="noopener">{d} 후기 읽으러 가기</a></article>' for d, sc, desc, dt, u in _rv_cards)
+               + '</div></div></section>'
+               + (f'<section class="jsec"><div class="wrap"><div class="head"><h2>후기 남기기</h2><p class="lead">평소 쓰시는 곳을 고르면 그곳의 {name} 후기 쓰기 화면이 열립니다.</p></div>'
+                  f'<div class="maps rv">{review_links}</div>'
+                  f'<p class="jnote" style="margin-top:22px">에어비앤비로 예약하셨다면 퇴실 뒤 에어비앤비가 보내는 후기 요청에서 쓰실 수 있습니다. 카카오맵에는 「더 뷰펜션」이라는 이름으로 올라 있습니다.</p></div></section>' if review_links else "")
+               + "</div>")
+page("review.html", f"후기 | {name}", f"{name} 후기 안내. 에어비앤비 더뷰동 평점 {tv_r[1]}({tv_r[2].split(' · ')[0]}), 힐뷰동 {hv_r[0]}. 네이버·카카오맵·구글에 후기를 남기는 길도 여기 있습니다.",
+     review_body, [crumbs("review.html", "후기")], current="review.html")
 
 # ── 블로그: posts.json → blog.html, posts/N.html (글해줌이 가장 큰 번호 글을 견본으로 복제) ──
 for x in posts:

@@ -817,6 +817,11 @@
       "차로 17분"
     ]
   ],
+  "reviews": [
+    ["네이버", "https://m.place.naver.com/accommodation/1860284410/review/visitor"],
+    ["카카오맵", "https://place.map.kakao.com/1741597892"],
+    ["구글", "https://search.google.com/local/writereview?placeid=ChIJDzGFEAB3ZDUR7s6GvBOHVuU"]
+  ],
   "channels": [
     {
       "name": "에어비앤비",
