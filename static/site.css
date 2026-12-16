@@ -59,13 +59,25 @@ section+section{border-top:1px solid var(--line)}
 .snd svg{width:18px;height:18px}
 .snd .w{opacity:0;transition:opacity .3s}
 .snd.on .w{opacity:1}
-.sheet{position:fixed;inset:0;z-index:55;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:var(--ink);background:var(--bg);padding:100px var(--pad) 40px;display:none;flex-direction:column;gap:6px}
-.sheet[open]{display:flex}
-.sheet a{font-family:var(--serif);font-size:clamp(28px,4vw,44px);font-weight:300;padding:12px 0;border-bottom:1px solid var(--line)}
-.sheet a[aria-current]{color:var(--brick)}
+/* 메뉴: 12항목이 한 화면에 들어오게(높이 기준 글자·PC 두 줄) + 넘치면 안에서 스크롤. 12/16 전엔 아래 네 항목이 잘려 눌리지 않았다 */
+.sheet{position:fixed;inset:0;z-index:55;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:var(--ink);background:var(--bg);padding:clamp(72px,10vh,104px) var(--pad) 32px;display:none;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.sheet[open]{display:flex;animation:sheetIn .7s var(--ease)}
+@keyframes sheetIn{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.sheet-nav{counter-reset:m}
+.sheet-nav a{display:flex;align-items:baseline;gap:clamp(12px,1.6vw,24px);position:relative;font-family:var(--serif);font-size:clamp(20px,3.1vh,30px);font-size:clamp(20px,3.1dvh,30px);line-height:1.25;font-weight:300;padding:clamp(6px,1.1vh,12px) 0;border-bottom:1px solid var(--line);counter-increment:m;break-inside:avoid;transition:color .3s,padding-left .5s var(--ease)}
+.sheet-nav a::before{content:counter(m,decimal-leading-zero);font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.14em;color:var(--mute);min-width:2.2em}
+.sheet-nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--brick);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.sheet-nav a:hover,.sheet-nav a:focus-visible{color:var(--brick);padding-left:14px}
+.sheet-nav a:hover::after,.sheet-nav a:focus-visible::after{transform:scaleX(1)}
+.sheet-nav a[aria-current]{color:var(--brick)}
+.sheet[open] .sheet-nav a,.sheet[open] .call{opacity:0;transform:translateY(26px);animation:fadeUp .8s var(--ease) forwards;animation-delay:calc(var(--i,0)*45ms + 160ms)}
+.sheet-nav a:nth-child(2){--i:1}.sheet-nav a:nth-child(3){--i:2}.sheet-nav a:nth-child(4){--i:3}.sheet-nav a:nth-child(5){--i:4}.sheet-nav a:nth-child(6){--i:5}.sheet-nav a:nth-child(7){--i:6}.sheet-nav a:nth-child(8){--i:7}.sheet-nav a:nth-child(9){--i:8}.sheet-nav a:nth-child(10){--i:9}.sheet-nav a:nth-child(11){--i:10}.sheet-nav a:nth-child(12){--i:11}.sheet-nav a:nth-child(13){--i:12}.sheet-nav a:nth-child(14){--i:13}.sheet-nav a:nth-child(15){--i:14}.sheet-nav a:nth-child(16){--i:15}.sheet .call{--i:13}
+.sheet[open] .x{animation:xIn .7s var(--ease) .15s backwards}
+@keyframes xIn{from{opacity:0;transform:rotate(-90deg)}}
+@media (min-width:900px){.sheet-nav{columns:2;column-gap:clamp(48px,7vw,120px);margin-block:auto}.sheet-nav a{font-size:clamp(26px,5.2vh,48px);padding:clamp(10px,1.9vh,18px) 0}}
 .sheet .x{position:absolute;top:16px;right:var(--pad);background:none;border:0;width:44px;height:44px;cursor:pointer;color:var(--ink)}
 .sheet .x svg{width:26px;height:26px}
-.sheet .call{margin-top:auto;font-size:15px;color:var(--ink2)}
+.sheet .call{margin-top:auto;padding-top:22px;font-size:15px;color:var(--ink2)}
 
 /* 첫 화면 */
 .hero{position:relative;min-height:100dvh;display:flex;align-items:flex-end;color:#fff;background:var(--lake);overflow:hidden}
@@ -308,7 +320,7 @@ figure:hover img{transform:scale(1.04)}
 
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
-  .rv,.hero .up,.hero h1 i{opacity:1;transform:none}
+  .rv,.hero .up,.hero h1 i,.sheet[open] .sheet-nav a,.sheet[open] .call{opacity:1;transform:none}
 }
 @media (max-width:1023px){
   .top .btn{display:none}
