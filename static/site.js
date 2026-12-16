@@ -45,10 +45,32 @@
   var cine = document.querySelector('.cine');
   if (cine) cine.addEventListener('click', function () { cine.classList.add('gone'); });
 
-  var sheet = document.querySelector('.sheet');
-  document.querySelectorAll('[data-menu]').forEach(function (b) {
-    b.addEventListener('click', function () { if (sheet.open) sheet.close(); else sheet.show(); document.body.style.overflow = sheet.open ? 'hidden' : ''; });
+  // 메뉴: 열면 지금 페이지 사진, 항목에 올리면 그 페이지 사진(넓은 PC만, 올린 것만 불러옴). 닫을 땐 접히는 동안 기다렸다 닫는다
+  var sheet = document.querySelector('.sheet'), mLinks = sheet.querySelectorAll('.sheet-nav a'), mPv = sheet.querySelector('.sheet-pv'), mWide = matchMedia('(min-width:1100px)');
+  function mShow(i) {
+    if (!mPv || !mWide.matches) return;
+    var pics = mPv.querySelectorAll('i'), p = pics[i];
+    if (!p) return;
+    if (!p.style.backgroundImage) p.style.backgroundImage = 'url("' + p.dataset.bg + '")';
+    pics.forEach(function (x) { x.classList.toggle('on', x === p); });
+    mPv.querySelector('p').textContent = ('0' + (i + 1)).slice(-2) + ' — ' + mLinks[i].textContent;
+  }
+  mLinks.forEach(function (a, i) {
+    a.addEventListener('mouseenter', function () { mShow(i); });
+    a.addEventListener('focus', function () { mShow(i); });
   });
+  function mToggle() {
+    if (!sheet.open) {
+      var cur = 0;
+      mLinks.forEach(function (a, i) { if (a.hasAttribute('aria-current')) cur = i; });
+      sheet.show(); document.body.style.overflow = 'hidden'; mShow(cur);
+      return;
+    }
+    sheet.classList.add('closing');
+    setTimeout(function () { sheet.classList.remove('closing'); sheet.close(); document.body.style.overflow = ''; }, 420);
+  }
+  document.querySelectorAll('[data-menu]').forEach(function (b) { b.addEventListener('click', mToggle); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet.open) mToggle(); });
 
   // 예약 띠: 날짜·박·인원 → 문자 한 통
   document.querySelectorAll('form.ask').forEach(function (f) {

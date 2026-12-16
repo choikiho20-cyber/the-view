@@ -121,6 +121,16 @@ gal = gallery_build.render(ROOT, DIST, cfg, base, name, prep, share={d: u for d,
 LB = ('<dialog class="lb" aria-label="사진 크게 보기"><button type="button" class="x" aria-label="닫기">×</button>'
       '<button type="button" class="prev" aria-label="이전 사진">‹</button><img src="" alt=""><button type="button" class="next" aria-label="다음 사진">›</button><p class="cnt"></p></dialog>')
 MENU = [("house.html", "더뷰동"), ("hillview.html", "힐뷰동")] +([("gallery.html", "사진")] if gal else []) + [(f"{t['slug']}.html", t["menu"]) for t in TOPICS] + [("gathering.html", "모임"), ("pet.html", "반려견"), ("guide.html", "이용 안내"), ("around.html", "오시는 길"), ("blog.html", "소식")]
+# 메뉴 사진 칸(넓은 PC): 항목마다 그 페이지 대표 사진. 올린 항목 것만 그때 불러온다(site.js). 없는 파일이면 첫 화면 사진
+_mp = {"index.html": cfg["images"]["hero"], "house.html": cfg["covers"]["house"], "hillview.html": HV["cover"], "gallery.html": "garden-flowers",
+       "gathering.html": cfg["covers"]["gathering"], "pet.html": "lawn-path", "guide.html": "living-view", "around.html": cfg["covers"]["around"], "blog.html": "morning",
+       **{f"{t['slug']}.html": t["cover"] for t in TOPICS}}
+def _mpic(p):
+    stem = _mp.get(p, "")
+    stem = stem if (ROOT / "images" / f"{stem}.jpg").exists() else cfg["images"]["hero"]
+    prep(stem)
+    return f'<i data-bg="{base}/images/{stem}.webp"></i>'
+MENU_PV = "".join(_mpic(p) for p, _ in [("index.html", "처음")] + MENU)
 sms_href = f"sms:{sms_tel}?&body={quote(cfg['sms_body'])}" if sms_tel else (book1["url"] if book1 else f"{base}/guide.html#book")
 if g["lat"]:
     route_url = f"https://map.kakao.com/link/to/{quote(name)},{g['lat']},{g['lng']}"
@@ -170,7 +180,7 @@ def page(path, title, description, body, lds, og_title=None, extra="", preload="
     if path in TV_PAGES:  # 더뷰동만의 페이지 — 제목 위에 동 표시, 힐뷰동으로 가는 길
         note = TV_NOTE.get(path, "더뷰동 안내입니다.")
         body = body.replace('<div class="wrap phead">', f'<div class="wrap phead"><p class="dong-note"><b>더뷰동</b> {note} <a href="{base}/hillview.html">힐뷰동 안내</a></p>', 1)
-    menu ="".join(f'<a href="{base}/{p}"{" aria-current=" + chr(34) + "page" + chr(34) if p == current else ""}>{t}</a>' for p, t in [("index.html", "처음")] + MENU)
+    menu ="".join(f'<a href="{base}/{p}"{" aria-current=" + chr(34) + "page" + chr(34) if p == current else ""}><span><i>{t}</i></span></a>' for p, t in [("index.html", "처음")] + MENU)
     v = dict(
         robots='<meta name="robots" content="noindex">' if noindex else "",
         title=escape(title), description=escape(description), url=f"{base}/{path}" if path != "index.html" else f"{base}/",
@@ -178,7 +188,7 @@ def page(path, title, description, body, lds, og_title=None, extra="", preload="
         verify="".join(f'<meta name="{k}" content="{cfg[c]}">' for k, c in (("google-site-verification", "google_verify"), ("naver-site-verification", "naver_verify"), ("msvalidate.01", "bing_verify")) if cfg.get(c)),
         css_v=css_v, js_v=js_v, preload=preload, ld=ld(*lds),
         ga4=(f'<script async src="https://www.googletagmanager.com/gtag/js?id={cfg["ga4"]}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag("js",new Date());gtag("config","{cfg["ga4"]}");</script>') if cfg["ga4"] else "",
-        mark=mark, menu=menu, ico_menu=ico_menu, ico_x=ico_x, ico_pin=ico_pin, snd=snd_btn,
+        mark=mark, menu=menu, menu_pv=MENU_PV, ico_menu=ico_menu, ico_x=ico_x, ico_pin=ico_pin, snd=snd_btn,
         body=body, addr=escape(addr), checkin=cfg["checkin"], checkout=cfg["checkout"],
         sheet_call=sheet_call, foot_contact=foot_contact, bar=bar,
         foot_menu="".join(f'<li><a href="{base}/{p}">{t}</a></li>' for p, t in MENU),
