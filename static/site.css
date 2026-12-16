@@ -257,6 +257,14 @@ td.ask{font-family:var(--sans);font-size:15px;color:var(--mute)}
 .way{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,6vw,96px)}
 .addr{font-family:var(--serif);font-size:clamp(20px,2vw,26px);line-height:1.5}
 .maps{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 32px}
+.btn-kakao,.btn-naver,.btn-google{padding:0 22px;border-radius:4px;font-weight:700;letter-spacing:.04em}
+.btn-kakao{background:#FEE500;color:#191919}
+.btn-kakao:hover{background:#F0D800}
+.btn-naver{background:#03C75A;color:#fff}
+.btn-naver:hover{background:#02B350}
+.btn-naver svg{width:13px;height:13px}
+.btn-google{background:#fff;color:#3c4043;border-color:#dadce0}
+.btn-google:hover{background:#f8f9fa;border-color:#c6c9ce;box-shadow:0 1px 3px rgba(60,64,67,.22)}
 .around{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(20px,3vw,40px)}
 .around div{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:baseline;border-top:1px solid var(--line);padding:14px 0}
 .around b{display:block;font-weight:600;font-size:15.5px}

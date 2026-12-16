@@ -835,6 +835,10 @@
       "url": "https://map.naver.com/p/entry/place/1860284410"
     },
     {
+      "name": "구글 지도",
+      "url": "https://www.google.com/maps?cid=16525544401519693550"
+    },
+    {
       "name": "인스타그램",
       "url": ""
     }

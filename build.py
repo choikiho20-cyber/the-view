@@ -137,6 +137,17 @@ if g["lat"]:
 else:
     route_url = f"https://map.kakao.com/link/search/{quote(addr)}"
 naver_map_url = next((c["url"] for c in cfg["channels"] if c["name"] == "네이버 플레이스" and c["url"]), f"https://map.naver.com/p/search/{quote(addr)}")
+google_map_url = next((c["url"] for c in cfg["channels"] if c["name"] == "구글 지도" and c["url"]), f"https://www.google.com/maps/search/?api=1&query={quote(addr)}")
+# 지도 단추 세 개(첫 화면·오시는 길 공용) — 각 서비스 색. 구글은 흰 바탕에 G 로고
+_ico_kakao = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>'
+_ico_naver = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M13.56 10.7 6.17 0H0v20h6.44V9.3L13.83 20H20V0h-6.44z"/></svg>'
+_ico_google = ('<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>'
+               '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>'
+               '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>'
+               '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>')
+MAPS = (f'<div class="maps"><a class="btn btn-kakao" href="{route_url}" target="_blank" rel="noopener">{_ico_kakao}카카오맵 길찾기</a>'
+        f'<a class="btn btn-naver" href="{naver_map_url}" target="_blank" rel="noopener">{_ico_naver}네이버 지도</a>'
+        f'<a class="btn btn-google" href="{google_map_url}" target="_blank" rel="noopener">{_ico_google}구글 지도</a></div>')
 filled = [c for c in cfg["channels"] if c["url"]]
 css_v = hashlib.md5((ROOT / "static" / "site.css").read_bytes()).hexdigest()[:8]
 js_v = hashlib.md5((ROOT / "static" / "site.js").read_bytes()).hexdigest()[:8]
@@ -346,7 +357,7 @@ index_body = fill((T / "index.html").read_text(encoding="utf-8"), dict(
     pet_img=img(pet["photos"][0], f"{name} 정원 대문과 장미 아치", "(min-width: 720px) 45vw, 100vw"), pet_title=escape(pet["title"]), pet_lead=escape(pet["lead"]),
     pet_rules="".join(f'<div><dt>{escape(k)}</dt><dd>{escape(v)}</dd></div>' for k, v in pet["rules"][:3]), pet_kids=escape(pet["kids"]),
     seasons_html=seasons_html, checkin=cfg["checkin"], checkout=cfg["checkout"], rates_rows=rates_rows, rate_note=escape(cfg["rate_note"]),
-    extras_html=extras_html, faq_html=faq_html(cfg["faq"]), addr=escape(addr), route_url=route_url, naver_map_url=naver_map_url,
+    extras_html=extras_html, faq_html=faq_html(cfg["faq"]), addr=escape(addr), route_url=route_url, naver_map_url=naver_map_url, maps=MAPS,
     nearby_line=escape(", ".join(f"{n} {d}" for n, d in cfg["nearby"])), around_html=around_html, around_note=escape(cfg["around_note"]),
     posts_section=posts_section, dongs_html=dongs_html, hv_max=HV["max"],
     pet_hv=f'<p class="small rv" style="margin-top:18px">힐뷰동은 규칙이 다릅니다: {escape(HV["pet_short"])}. <a href="{base}/hillview.html#pet">힐뷰동 반려견 안내</a></p>'))
@@ -511,7 +522,7 @@ ten_html = ('<ol class="ten">' + "".join(f'<li><span><b>{"<a href=" + chr(34) + 
             + (f'<p class="jnote"><a class="link" href="{escape(J["ten_url"])}" target="_blank" rel="noopener">제천시 문화관광 누리집의 제천 10경 안내</a></p>' if J.get("ten_url") else "")) if J.get("ten") else ""
 food_html = ((f'<p class="jnote" style="margin:0 0 22px">{escape(J["food_intro"])}</p>' if J.get("food_intro") else "") + ext(J.get("food", []))) if J.get("food") else ""
 around_body = (f'<div class="page"><div class="wrap phead"><h1>청풍호 앞, 제천에서 머무는 법</h1><p class="lead">더뷰동 주소는 {escape(addr)}입니다. 힐뷰동은 에어비앤비에서 예약이 확정되면 정확한 위치가 안내됩니다. {escape(cfg["around_lead"])}</p>'
-               f'<div class="maps"><a class="btn btn-fill" href="{route_url}" target="_blank" rel="noopener">카카오맵 길찾기</a><a class="btn btn-line" href="{naver_map_url}" target="_blank" rel="noopener">네이버 지도</a></div></div>'
+               f'{MAPS}</div>'
                f'<div class="pcover">{img(cov["around"], f"{name} 정원 끝 울타리 너머 청풍호", "100vw", eager=True)}</div>'
                f'<section class="jsec" style="border-top:0"><div class="wrap"><div class="head"><h2>더뷰동에서 차로</h2><p class="lead">{escape(cfg["around_note"])}</p></div><div class="around">{around_html}</div></div></section>'
                + jsec("제천 10경", J.get("ten_lead", ""), ten_html)
